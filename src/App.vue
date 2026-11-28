@@ -25,7 +25,7 @@ async function logout() {
 
 <template>
   <div class="wrap" :class="{ board }">
-    <header v-if="!board" class="bar">
+    <header v-if="!board" class="topbar">
       <RouterLink to="/" class="logo" :aria-label="t('app.name')">
         <img src="/logo.png" alt="" width="34" height="34" />
         <strong class="brand">{{ t('app.short') }}</strong>
@@ -71,7 +71,7 @@ async function logout() {
 
 <style>
 body { background-image: radial-gradient(var(--dot) 1px, transparent 1px), var(--grad-glow); background-size: 22px 22px, 900px 600px; background-repeat: repeat, no-repeat; background-position: 0 0, 70% -120px }
-.bar { position: sticky; top: 12px; z-index: 10; display: flex; align-items: center; gap: 14px; margin: 12px 0 8px; padding: 8px 10px 8px 14px; background: var(--surface-glass); backdrop-filter: blur(14px) saturate(1.2); border: 1px solid var(--divider); border-radius: 18px; box-shadow: var(--shadow-sm) }
+.topbar { position: sticky; top: 12px; z-index: 10; display: flex; align-items: center; gap: 14px; margin: 12px 0 8px; padding: 8px 10px 8px 14px; background: var(--surface-glass); backdrop-filter: blur(14px) saturate(1.2); border: 1px solid var(--divider); border-radius: 18px; box-shadow: var(--shadow-sm) }
 .links { display: flex; gap: 4px; margin-left: 6px }
 .links a { padding: 8px 14px; border-radius: 12px; text-decoration: none; font-weight: 600; color: var(--text-muted); transition: background var(--dur-fast) ease, color var(--dur-fast) ease }
 .links a:hover { background: var(--cream-deep); color: var(--text) }
@@ -89,7 +89,7 @@ body { background-image: radial-gradient(var(--dot) 1px, transparent 1px), var(-
 .avatar { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700 }
 .out { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 10px; background: none; color: var(--text-muted); cursor: pointer }
 .out:hover { background: var(--danger-soft); color: var(--danger) }
-@media (max-width: 640px) { .brand { display: none } .bar { gap: 8px } .links a { padding: 8px 10px } }
+@media (max-width: 640px) { .brand { display: none } .topbar { gap: 8px } .links a { padding: 8px 10px } }
 a.card.row { transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out), border-color var(--dur-fast) ease }
 a.card.row:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); border-color: var(--accent) }
 .tbl tbody tr:hover { background: var(--cream) }

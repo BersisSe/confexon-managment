@@ -2,6 +2,7 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AlertCircle, ArrowLeft, Building2, CheckCircle2, GraduationCap, Loader2, RefreshCw, Users } from 'lucide-vue-next'
+import { ask } from '@/lib/confirm'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/stores/auth'
 import MemberRow, { type Staff } from '@/components/MemberRow.vue'
@@ -58,12 +59,19 @@ async function sync(eventId: string) {
 }
 
 async function assign(s: Staff, committeeId: string) {
+  const before = s.committee_id
   s.committee_id = committeeId || null
-  await supabase.from('cmd_staff').update({ committee_id: committeeId || null }).eq('id', s.id)
+  const { error } = await supabase.from('cmd_staff').update({ committee_id: s.committee_id }).eq('id', s.id)
+  if (!error) return
+  s.committee_id = before
+  say(false, error.message)
 }
 async function remove(s: Staff) {
+  const name = s.display_name || s.email || '—'
+  if (!(await ask({ title: t('team.removeConfirm', { name }), yes: t('team.remove'), danger: true }))) return
+  const { error } = await supabase.from('cmd_staff').delete().eq('id', s.id)
+  if (error) return say(false, error.message)
   staff.value = staff.value.filter((x) => x.id !== s.id)
-  await supabase.from('cmd_staff').delete().eq('id', s.id)
 }
 
 </script>

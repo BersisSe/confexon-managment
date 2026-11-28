@@ -19,6 +19,7 @@ const attendance = ref<Att[]>([])
 const speakers = ref<Spk[]>([])
 const logs = ref<Log[]>([])
 const loading = ref(true)
+const failed = ref(false)
 const filter = ref<'all' | 'live' | 'idle'>('all')
 const now = ref(Date.now())
 let tick: ReturnType<typeof setInterval>
@@ -31,6 +32,8 @@ async function load() {
     supabase.from('cmd_delegates').select('id, committee_id, country'),
     supabase.from('cmd_sessions').select('id, committee_id, agenda, started_at').eq('status', 'open'),
   ])
+  // On failure keep what is on screen and say so, instead of looking empty.
+  if (c.error || d.error || s.error) return fail()
   committees.value = (c.data ?? []) as unknown as Committee[]
   delegates.value = d.data ?? []
   sessions.value = s.data ?? []
@@ -41,12 +44,18 @@ async function load() {
       supabase.from('cmd_speakers').select('session_id, delegate_id, position, duration_seconds, elapsed_ms, running_since').in('session_id', ids).is('finished_at', null),
       supabase.from('cmd_log').select('session_id, kind, data, created_at').in('session_id', ids).order('created_at', { ascending: false }).limit(80),
     ])
+    if (a.error || sp.error || lg.error) return fail()
     attendance.value = a.data ?? []
     speakers.value = (sp.data ?? []) as Spk[]
     logs.value = (lg.data ?? []) as Log[]
   } else {
     attendance.value = []; speakers.value = []; logs.value = []
   }
+  failed.value = false
+  loading.value = false
+}
+function fail() {
+  failed.value = true
   loading.value = false
 }
 const reload = () => { clearTimeout(timer); timer = setTimeout(load, 250) }
@@ -162,9 +171,13 @@ function lastText(l: Log) {
       <div class="stat"><span class="ic"><Mic :size="18" /></span><b>{{ stats.queued }}</b><span>{{ t('management.inQueue') }}</span></div>
     </div>
 
+    <p v-if="failed" class="err" role="alert">
+      {{ t('management.loadFailed') }} <button type="button" class="lang" @click="load">{{ t('management.retry') }}</button>
+    </p>
+
     <div v-if="loading" class="skel" aria-hidden="true"><i /><i /><i /></div>
-    <div v-else-if="!cards.length" class="empty"><Building2 :size="32" /><p>{{ t('management.empty') }}</p></div>
-    <div v-else-if="!visible.length" class="empty"><Radio :size="32" /><p>{{ t('management.nothing') }}</p></div>
+    <div v-else-if="!cards.length && !failed" class="empty"><Building2 :size="32" /><p>{{ t('management.empty') }}</p></div>
+    <div v-else-if="cards.length && !visible.length" class="empty"><Radio :size="32" /><p>{{ t('management.nothing') }}</p></div>
 
     <template v-for="g in groups" :key="g.title">
       <h2 class="evt">{{ g.title }}</h2>

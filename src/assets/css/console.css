@@ -47,6 +47,7 @@
 .c-seg .n.on { background: var(--danger); color: var(--on-strong); border-color: var(--danger) }
 .c-seg .a.on { background: var(--info); color: var(--on-strong); border-color: var(--info) }
 .c-seg button:disabled { opacity: .4; cursor: not-allowed }
+.lang.end:hover { background: var(--danger-soft); color: var(--danger); border-color: var(--danger-line) }
 
 /* Lucide icons: centre them inside buttons and links */
 .c-x, .x, .c-ctrl button, .mini button, .stepper button, .gear, .out, .ctrl button { display: inline-flex; align-items: center; justify-content: center }

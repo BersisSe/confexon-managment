@@ -50,6 +50,8 @@ const onFull = () => (full.value = !!document.fullscreenElement)
 const tab = ref<'gsl' | 'motions' | 'mod' | 'unmod' | 'single' | 'vote'>('gsl')
 const loading = ref(true)
 const error = ref('')
+// The session was closed elsewhere (another device, or the idle clean-up).
+const endedElsewhere = ref(false)
 const panel = ref<'' | 'roll' | 'agenda' | 'yield' | 'opening' | 'choose'>('')
 const agendaDraft = ref('')
 const secondsDraft = ref(90)
@@ -253,6 +255,7 @@ async function refreshAll() {
   motions.value = (m.data ?? []) as Motion[]
   votes.value = (v.data ?? []) as Vote[]
   if (!b.error) ballots.value = (b.data ?? []) as unknown as Ballot[]
+  if (sess.data?.status === 'closed') return leaveSession()
   if (sess.data) session.value = sess.data
   if (flow) {
     rollDone.value = flow.logs.some((x) => x.session_id === sid && x.kind === 'roll_done')
@@ -416,6 +419,7 @@ async function start() {
     .select('id, title, agenda, speaker_seconds, status').single()
   if (e) { error.value = t('session.needOnline'); return }
   error.value = ''
+  endedElsewhere.value = false
   loading.value = true
   resetState()
   session.value = data
@@ -454,10 +458,14 @@ async function endSession() {
   const sid = session.value!.id
   log('session_ended')
   db.update('cmd_sessions', { status: 'closed', ended_at: new Date().toISOString() }, { id: sid })
+  leaveSession(false)
+}
+function leaveSession(elsewhere = true) {
   if (channel) { supabase.removeChannel(channel); channel = null }
   session.value = null
   resetState()
   clearUndo()
+  endedElsewhere.value = elsewhere
 }
 function resetState() {
   attendance.value = {}
@@ -573,6 +581,7 @@ const goto = (x: string) => { if ((tabs as readonly string[]).includes(x)) tab.v
 
     <div v-if="!loading && !session" class="card start">
       <h1>{{ committeeName }}</h1>
+      <p v-if="endedElsewhere" role="status">{{ t('session.endedElsewhere') }}</p>
       <p class="muted">{{ t('session.noSession') }}</p>
       <button class="btn" @click="start">{{ t('session.start') }}</button>
     </div>
@@ -794,8 +803,6 @@ const goto = (x: string) => { if ((tabs as readonly string[]).includes(x)) tab.v
 .count.v { background: var(--info-soft); color: var(--info) }
 .count.a { background: var(--danger-soft); color: var(--danger) }
 .actions { display: flex; gap: 8px; align-items: center }
-.end:hover { background: var(--danger-soft); color: var(--danger); border-color: var(--danger-line) }
-.btn.small { min-height: 40px; padding: 0 16px; box-shadow: none }
 .inline { display: flex; gap: 10px; max-width: none }
 .inline input { flex: 1 }
 .row { display: flex; align-items: center; gap: 10px }

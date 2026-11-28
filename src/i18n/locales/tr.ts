@@ -45,6 +45,7 @@ export default {
   roster: { openSession: 'Oturumu aç', count: '{n} delege', country: 'Ülke', delegate: 'Delege' },
   nav: { management: 'Yönetim', live: 'Canlı oturum', main: 'Ana menü', committees: 'Komiteler', back: 'Komiteler', logout: 'Çıkış', team: 'Takım' },
   team: {
+    removeConfirm: "{name} takımdan kaldırılsın mı?",
     nCommittees: '{n} komite',
     nDelegates: '{n} delege',
     nStaff: '{n} takım üyesi',
@@ -66,6 +67,7 @@ export default {
     remove: 'Kaldır',
   },
   session: {
+    endedElsewhere: 'Bu oturum sona erdi. Başka bir cihazdan veya uzun süre işlem yapılmadığı için kapatıldı.',
     speakingTimeHelp: 'Yeni konuşmacılar için varsayılan süre (saniye).',
     minus5: '5 sn azalt',
     plus5: '5 sn ekle',
@@ -128,6 +130,7 @@ export default {
     tabs: { gsl: 'GSL', motions: 'Önergeler', mod: 'Moderated', unmod: 'Unmoderated', single: 'Tek konuşmacı', vote: 'Oylama' },
   },
   management: {
+    loadFailed: 'Güncel veriler yüklenemedi.', retry: 'Tekrar dene',
     filter: { label: 'Filtre', all: 'Hepsi', live: 'Canlı', idle: 'Beklemede' },
     withMajority: 'Salt çoğunlukta',
     inQueue: 'Sırada konuşmacı',

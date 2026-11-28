@@ -45,6 +45,7 @@ export default {
   roster: { openSession: 'Open session', count: '{n} delegates', country: 'Country', delegate: 'Delegate' },
   nav: { management: 'Management', live: 'Live session', main: 'Main', committees: 'Committees', back: 'Committees', logout: 'Log out', team: 'Team' },
   team: {
+    removeConfirm: "Remove {name} from the team?",
     nCommittees: '{n} committees',
     nDelegates: '{n} delegates',
     nStaff: '{n} team members',
@@ -66,6 +67,7 @@ export default {
     remove: 'Remove',
   },
   session: {
+    endedElsewhere: 'This session has ended. It was closed on another device or after a long time without activity.',
     speakingTimeHelp: 'Default time for new speakers (seconds).',
     minus5: 'Remove 5 s',
     plus5: 'Add 5 s',
@@ -128,6 +130,7 @@ export default {
     tabs: { gsl: 'GSL', motions: 'Motions', mod: 'Mod', unmod: 'Unmod', single: 'Single speaker', vote: 'Vote' },
   },
   management: {
+    loadFailed: 'Could not load the latest data.', retry: 'Try again',
     filter: { label: 'Filter', all: 'All', live: 'Live', idle: 'Idle' },
     withMajority: 'With majority',
     inQueue: 'Speakers in queue',
