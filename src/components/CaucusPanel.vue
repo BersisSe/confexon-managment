@@ -19,8 +19,8 @@ const props = defineProps<{
   speakers: Speaker[]
   now: number
   defaultSeconds: number
+  official: boolean
 }>()
-const emit = defineEmits<{ log: [kind: string, data: Record<string, unknown>] }>()
 const { t } = useI18n()
 
 const form = reactive({ title: '', minutes: props.kind === 'unmod' ? 5 : 10, seconds: props.defaultSeconds })
@@ -29,23 +29,25 @@ const manual = computed(() => props.kind === 'mod' || props.kind === 'unmod')
 const active = computed(() => props.motions.find((m) => m.kind === props.kind && m.status === 'active') ?? null)
 const waiting = computed(() => props.motions.filter((m) => m.kind === props.kind && m.status === 'passed'))
 const byId = computed(() => Object.fromEntries(props.delegates.map((d) => [d.id, d])))
-// The speaker currently on the clock (moderated caucus only).
-const speaking = computed(() =>
+// Unfinished speakers, first one on the clock (moderated caucus only).
+const waitingSpeakers = computed(() =>
   props.kind !== 'mod' || !active.value
-    ? null
+    ? []
     : props.speakers
         .filter((s) => s.list === 'mod' && s.motion_id === active.value!.id && !s.finished_at)
-        .sort((a, b) => a.position - b.position)[0] ?? null,
+        .sort((a, b) => a.position - b.position),
 )
+const speaking = computed(() => waitingSpeakers.value[0] ?? null)
 // Mod: total = allotted - time already used by finished speakers - the live speaker's time so far.
 // Unmod: an independent countdown with its own play button.
 const totalLeft = computed(() => {
   const m = active.value
   if (!m?.total_seconds) return 0
   if (props.kind === 'mod') {
-    const sp = speaking.value
-    const spoken = sp ? sp.elapsed_ms + (sp.running_since ? Math.max(0, props.now - new Date(sp.running_since).getTime()) : 0) : 0
-    const live = sp ? Math.min(spoken, sp.duration_seconds * 1000) : 0
+    // Includes a speaker interrupted by a right of reply. A reply is free unless it uses that speaker's time.
+    const live = waitingSpeakers.value
+      .filter((s) => !s.right_of_reply || s.yielded_from)
+      .reduce((sum, s) => sum + s.duration_seconds * 1000 - left(s.duration_seconds * 1000, s.elapsed_ms, s.running_since, props.now), 0)
     return Math.max(0, m.total_seconds * 1000 - m.elapsed_ms - live)
   }
   return left(m.total_seconds * 1000, m.elapsed_ms, m.running_since, props.now)
@@ -67,7 +69,6 @@ function applyExtend() {
   if (!m?.total_seconds || !(mins >= 1)) return
   const before = m.total_seconds
   db.update('cmd_motions', { total_seconds: before + mins * 60 }, { id: m.id })
-  emit('log', 'caucus_extended', { kind: m.kind, minutes: mins })
   pushUndo(t('undo.extendCaucus', { n: mins }), () => db.update('cmd_motions', { total_seconds: before }, { id: m.id }))
   dlg.value?.close()
 }
@@ -85,7 +86,6 @@ async function endOther() {
 async function startMotion(m: Motion) {
   const restoreOther = await endOther()
   db.update('cmd_motions', { status: 'active' }, { id: m.id })
-  emit('log', 'caucus_started', { kind: m.kind, title: m.title })
   pushUndo(t('undo.startCaucus'), async () => { await db.update('cmd_motions', { status: 'passed' }, { id: m.id }); await restoreOther() })
 }
 
@@ -103,7 +103,6 @@ async function createCaucus() {
     running_since: null,
     created_at: new Date().toISOString(),
   })
-  emit('log', 'caucus_started', { kind: props.kind, title: form.title })
   form.title = ''
   pushUndo(t('undo.startCaucus'), async () => { await db.remove('cmd_motions', { id: row.id }); await restoreOther() })
 }
@@ -128,7 +127,6 @@ function end() {
   if (!m) return
   const before = { status: 'active', running_since: m.running_since, elapsed_ms: m.elapsed_ms }
   db.update('cmd_motions', { status: 'done', running_since: null }, { id: m.id })
-  emit('log', 'caucus_ended', { kind: m.kind, title: m.title })
   pushUndo(t('undo.endCaucus'), () => db.update('cmd_motions', before, { id: m.id }))
 }
 </script>
@@ -191,9 +189,8 @@ function end() {
 
       <div v-if="kind !== 'unmod'">
         <SpeakerBlock
-          :key="active.id" :session-id="sessionId" :motion-id="active.id" :list="kind" :delegates="delegates" :attendance="attendance"
+          :key="active.id" :official="official" :session-id="sessionId" :motion-id="active.id" :list="kind" :delegates="delegates" :attendance="attendance"
           :speakers="speakers" :now="now" :seconds="active.speaker_seconds ?? defaultSeconds" :motion-elapsed="active.elapsed_ms"
-          @log="(k, d) => emit('log', k, d)"
         />
       </div>
     </template>

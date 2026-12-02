@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import CountryFlag from '@/components/CountryFlag.vue'
-import { computed, reactive } from 'vue'
+import VoteReveal from '@/components/VoteReveal.vue'
+import { computed, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { db } from '@/lib/db'
 import { pushUndo } from '@/lib/undo'
@@ -14,9 +15,15 @@ const props = defineProps<{
   delegates: Delegate[]
   attendance: Record<string, Status>
 }>()
-const emit = defineEmits<{ log: [kind: string, data: Record<string, unknown>] }>()
 const { t } = useI18n()
-const form = reactive({ title: '', majority: 'simple' as Vote['majority'] })
+const form = reactive({ title: '', majority: 'simple' as Vote['majority'], resolution: false })
+
+// Which votes are on a resolution; only the chair's own device needs to know.
+const RESO = 'cmd-reso-votes'
+function resoVotes(): string[] {
+  try { return JSON.parse(localStorage.getItem(RESO) ?? '[]') } catch { return [] }
+}
+const reveal = ref<{ id: number; title: string; yes: number; no: number; abstain: number; passed: boolean; resolution: boolean } | null>(null)
 
 const open = computed(() => props.votes.find((v) => v.status === 'open') ?? null)
 const closed = computed(() => props.votes.filter((v) => v.status === 'closed').slice(-8).reverse())
@@ -46,7 +53,11 @@ function create() {
     session_id: props.sessionId, motion_id: null, title, majority: form.majority, status: 'open', result: null,
     created_at: new Date().toISOString(),
   })
+  if (form.resolution) {
+    try { localStorage.setItem(RESO, JSON.stringify([...resoVotes(), row.id])) } catch { /* storage unavailable */ }
+  }
   form.title = ''
+  form.resolution = false
   pushUndo(t('undo.openVote'), () => db.remove('cmd_votes', { id: row.id }))
 }
 
@@ -70,6 +81,7 @@ function close() {
   const c = tally(v.id)
   const result = passes(v, c) ? 'passed' : 'failed'
   db.update('cmd_votes', { status: 'closed', result }, { id: v.id })
+  reveal.value = { id: Date.now(), title: v.title, ...c, passed: result === 'passed', resolution: resoVotes().includes(v.id) }
   let undoMotion = () => {}
   if (v.motion_id) {
     const m = props.motions.find((x) => x.id === v.motion_id)
@@ -80,8 +92,7 @@ function close() {
     db.update('cmd_motions', { status }, { id: v.motion_id })
     undoMotion = () => db.update('cmd_motions', { status: prevStatus }, { id: v.motion_id })
   }
-  emit('log', 'vote_closed', { title: v.title, result, ...c })
-  pushUndo(t('undo.closeVote'), () => { db.update('cmd_votes', { status: 'open', result: null }, { id: v.id }); undoMotion() })
+  pushUndo(t('undo.closeVote'), () => { reveal.value = null; db.update('cmd_votes', { status: 'open', result: null }, { id: v.id }); undoMotion() })
 }
 
 function cancel() {
@@ -106,6 +117,7 @@ function cancel() {
               <option value="two_thirds">{{ t('modes.twoThirds') }}</option>
             </select>
           </label>
+          <label class="reso"><input v-model="form.resolution" type="checkbox" /> {{ t('modes.isResolution') }}</label>
           <button class="btn">{{ t('modes.openVote') }}</button>
         </form>
       </div>
@@ -157,5 +169,11 @@ function cancel() {
         </li>
       </ul>
     </div>
+    <VoteReveal v-if="reveal" :key="reveal.id" v-bind="reveal" @done="reveal = null" />
   </section>
 </template>
+
+<style scoped>
+.reso { display: flex; align-items: center; gap: 8px }
+.reso input { width: auto; margin: 0 }
+</style>

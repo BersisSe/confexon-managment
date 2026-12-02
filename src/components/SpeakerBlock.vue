@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ArrowRight } from 'lucide-vue-next'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { fmt, left } from '@/lib/time'
 import * as ops from '@/lib/speakerOps'
@@ -8,6 +8,7 @@ import { db } from '@/lib/db'
 import { pushUndo } from '@/lib/undo'
 import SpeakerStage from './SpeakerStage.vue'
 import SpeakerAdd from './SpeakerAdd.vue'
+import RightOfReply from './RightOfReply.vue'
 import type { Delegate, Speaker, Status } from '@/lib/types'
 
 const props = defineProps<{
@@ -20,8 +21,8 @@ const props = defineProps<{
   now: number
   seconds: number
   motionElapsed?: number
+  official: boolean
 }>()
-const emit = defineEmits<{ log: [kind: string, data: Record<string, unknown>] }>()
 const { t } = useI18n()
 const manage = ref(false)
 // Until the first speech starts, the caucus opens on the list builder.
@@ -51,39 +52,80 @@ function add(d: Delegate) {
   ops.addSpeaker(props.sessionId, d.id, props.seconds, props.speakers, t('undo.addSpeaker', { c: d.country }), {
     list: props.list, motion_id: props.motionId,
   })
-  emit('log', 'speaker_added', { country: d.country })
 }
 const previous = computed(() => ops.lastFinished(props.speakers, props.list, props.motionId))
 function goBack() {
   const s = previous.value
   if (!s) return
   const label = t('undo.previousSpeaker', { c: country(s) })
+  const undoCharge = charge(s, -Math.min(s.elapsed_ms, s.duration_seconds * 1000))
   const undoSpeaker = ops.reopen(s, queue.value)
   let undoTotal = () => {}
-  if (props.list === 'mod') {
+  if (props.list === 'mod' && !s.right_of_reply) {
     // Give back the caucus time that next() took off for this speaker.
     const used = Math.min(s.elapsed_ms, s.duration_seconds * 1000)
     const before = props.motionElapsed ?? 0
     db.update('cmd_motions', { elapsed_ms: Math.max(0, before - used) }, { id: props.motionId })
     undoTotal = () => db.update('cmd_motions', { elapsed_ms: before }, { id: props.motionId })
   }
-  pushUndo(label, () => { undoTotal(); undoSpeaker() })
+  pushUndo(label, () => { undoTotal(); undoSpeaker(); undoCharge() })
 }
 function next() {
   const s = current.value
   if (!s) return
   const label = t('undo.nextSpeaker', { c: country(s) })
+  const undoCharge = charge(s, Math.min(ops.elapsedNow(s), s.duration_seconds * 1000))
   const undoSpeaker = ops.finishRaw(s)
   let undoTotal = () => {}
-  if (props.list === 'mod') {
+  if (props.list === 'mod' && !s.right_of_reply) {
     // The time actually used (capped at the allotted time) is taken off the caucus total.
     const used = Math.min(ops.elapsedNow(s), s.duration_seconds * 1000)
     const prev = props.motionElapsed ?? 0
     db.update('cmd_motions', { elapsed_ms: prev + used }, { id: props.motionId })
     undoTotal = () => db.update('cmd_motions', { elapsed_ms: prev }, { id: props.motionId })
   }
-  pushUndo(label, () => { undoTotal(); undoSpeaker() })
-  emit('log', 'speaker_done', { country: country(s) })
+  pushUndo(label, () => { undoTotal(); undoSpeaker(); undoCharge() })
+}
+
+// Right of reply (moderated caucus).
+const replyOpen = ref(false)
+// Who a reply could take time from, and how much is not already promised to other replies.
+const donor = computed(() => queue.value.find((s) => !s.right_of_reply) ?? null)
+const donorLeft = computed(() => {
+  const s = donor.value
+  if (!s || s.elapsed_ms <= 0 && !s.running_since) return 0
+  const promised = queue.value
+    .filter((r) => r.right_of_reply && r.yielded_from === s.delegate_id)
+    .reduce((sum, r) => sum + r.duration_seconds, 0)
+  return Math.max(0, Math.floor(left(s.duration_seconds * 1000, s.elapsed_ms, s.running_since, props.now) / 1000) - promised)
+})
+// Adds (or gives back) a reply's used time on the speaker who lent it. Returns the revert.
+function charge(reply: Speaker, ms: number) {
+  if (!reply.right_of_reply || !reply.yielded_from) return () => {}
+  const s = queue.value.find((x) => !x.right_of_reply && x.delegate_id === reply.yielded_from)
+  if (!s) return () => {}
+  const before = s.elapsed_ms
+  db.update('cmd_speakers', { elapsed_ms: Math.max(0, Math.min(s.duration_seconds * 1000, before + ms)) }, { id: s.id })
+  return () => db.update('cmd_speakers', { elapsed_ms: before }, { id: s.id })
+}
+// The speaker a reply cut off, shown behind the replier.
+const interrupted = computed(() => {
+  if (!current.value?.right_of_reply) return null
+  const s = queue.value.find((x) => !x.right_of_reply)
+  return s && s.elapsed_ms > 0 ? country(s) : null
+})
+// No right of reply outside official session; an open panel closes too.
+watch(() => props.official, (on) => { if (!on) replyOpen.value = false })
+function openReply() {
+  if (!props.official) return
+  // The floor stops as soon as a reply is asked for.
+  if (current.value?.running_since) ops.toggleTimer(current.value)
+  replyOpen.value = true
+}
+function grantReply(d: Delegate, seconds: number, fromSpeaker: boolean) {
+  const from = fromSpeaker ? donor.value?.delegate_id ?? null : null
+  ops.rightOfReply(props.sessionId, props.motionId, d.id, seconds, queue.value, t('undo.rightOfReply', { c: d.country }), from)
+  replyOpen.value = false
 }
 </script>
 
@@ -110,6 +152,11 @@ function next() {
       :running="!!current?.running_since"
       :next="upcoming.map(country)"
       :show-next="list === 'mod'"
+      :reply="!!current?.right_of_reply"
+      :can-reply="list === 'mod'"
+      :reply-blocked="official ? undefined : t('session.replyUnofficial')"
+      :behind="interrupted"
+      @reply="openReply"
       :done-label="list === 'single' ? t('modes.done') : undefined"
       @play="current && ops.toggleTimer(current)"
       @reset="current && ops.resetTimer(current, t('undo.resetTimer'))"
@@ -130,6 +177,11 @@ function next() {
       :closed-text="canAdd ? undefined : t('modes.singleTaken')" @add="add"
       @move="(s, dir) => ops.moveSpeaker(queue, s, dir, t('undo.moveSpeaker'))"
       @remove="(s) => ops.removeSpeaker(s, t('undo.removeSpeaker', { c: country(s) }))"
+    />
+
+    <RightOfReply
+      v-if="replyOpen" :delegates="presentDelegates" :speaker-left="donorLeft"
+      @grant="grantReply" @close="replyOpen = false"
     />
   </div>
 </template>

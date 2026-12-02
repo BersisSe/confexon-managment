@@ -16,7 +16,7 @@ const props = defineProps<{
   attendance: Record<string, Status>
   defaultSeconds: number
 }>()
-const emit = defineEmits<{ log: [kind: string, data: Record<string, unknown>]; goto: [tab: string] }>()
+const emit = defineEmits<{ goto: [tab: string] }>()
 const { t } = useI18n()
 
 const KINDS: MotionKind[] = ['mod', 'unmod', 'single', 'close_debate', 'suspend', 'adjourn', 'other']
@@ -64,7 +64,6 @@ function propose() {
     running_since: null,
     created_at: new Date().toISOString(),
   })
-  emit('log', 'motion_proposed', { kind: form.kind, title: form.title, country: byId.value[form.delegate]?.country ?? '' })
   form.title = ''
   form.delegate = ''
   pushUndo(t('undo.proposeMotion'), () => db.remove('cmd_motions', { id: row.id }))
@@ -83,7 +82,6 @@ async function decide(m: Motion, pass: boolean) {
     const before = other && { status: 'active', running_since: other.running_since, elapsed_ms: other.elapsed_ms }
     if (other) await db.update('cmd_motions', { status: 'done', running_since: null }, { id: other.id })
     db.update('cmd_motions', { status: start ? 'active' : pass ? 'passed' : 'failed' }, { id: m.id })
-    emit('log', pass ? 'motion_passed' : 'motion_failed', { kind: m.kind, title: m.title })
     pushUndo(t(pass ? 'undo.passMotion' : 'undo.failMotion'), async () => {
       await db.update('cmd_motions', { status: 'pending' }, { id: m.id })
       if (other && before) await db.update('cmd_motions', before, { id: other.id })

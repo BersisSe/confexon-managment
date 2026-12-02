@@ -23,9 +23,10 @@ import RollCall from '@/components/RollCall.vue'
 import OpeningSpeech from '@/components/OpeningSpeech.vue'
 import SpeakerAdd from '@/components/SpeakerAdd.vue'
 import SpeakerStage from '@/components/SpeakerStage.vue'
+import { confetti } from '@/lib/confetti'
 import type { Ballot, Delegate, Motion, Speaker, Status, Vote } from '@/lib/types'
 
-interface Sess { id: string; title: string; agenda: string | null; speaker_seconds: number; status: string }
+interface Sess { id: string; title: string; agenda: string | null; speaker_seconds: number; status: string; official?: boolean }
 
 const { t } = useI18n()
 const route = useRoute()
@@ -111,7 +112,20 @@ const netState = computed<'ok' | 'offline' | 'reconnecting' | 'syncing'>(() => {
 
 // ---- session flow: roll call -> debate. Opening speeches (once per committee) are
 // started from the top bar whenever the chair wants them. ----
-// Progress is kept as cmd_log entries, so no extra columns are needed.
+// Progress only matters on the chair's own device, so it stays in localStorage.
+type Flag = 'roll_done' | 'opening_done'
+// Roll call is per session; opening speeches happen once per committee.
+const flagKey = (kind: Flag) => `cmd-${kind}-${kind === 'roll_done' ? session.value!.id : committeeId}`
+const readFlag = (kind: Flag) => {
+  try { return localStorage.getItem(flagKey(kind)) === '1' } catch { return false }
+}
+function writeFlag(kind: Flag, on: boolean) {
+  ;(kind === 'roll_done' ? rollDone : openingDone).value = on
+  try {
+    if (on) localStorage.setItem(flagKey(kind), '1')
+    else localStorage.removeItem(flagKey(kind))
+  } catch { /* storage unavailable */ }
+}
 const rollDone = ref(false)
 const openingDone = ref(false)
 const spokenBefore = ref<string[]>([])
@@ -122,20 +136,14 @@ function finishOpening() {
 }
 
 async function fetchFlow() {
-  const [l, sp] = await Promise.all([
-    supabase.from('cmd_log').select('session_id, kind, cmd_sessions!inner(committee_id)')
-      .eq('cmd_sessions.committee_id', committeeId).in('kind', ['roll_done', 'opening_done']),
-    supabase.from('cmd_speakers').select('session_id, delegate_id, cmd_sessions!inner(committee_id)')
-      .eq('cmd_sessions.committee_id', committeeId).eq('list', 'single').is('motion_id', null).not('finished_at', 'is', null),
-  ])
-  return l.error || sp.error ? null : { logs: l.data, spoken: sp.data }
+  const { data, error } = await supabase.from('cmd_speakers').select('session_id, delegate_id, cmd_sessions!inner(committee_id)')
+    .eq('cmd_sessions.committee_id', committeeId).eq('list', 'single').is('motion_id', null).not('finished_at', 'is', null)
+  return error ? null : { spoken: data }
 }
 
-async function mark(kind: 'roll_done' | 'opening_done', label: string) {
-  const sid = session.value!.id
-  const saved = db.insert('cmd_log', { session_id: sid, actor_id: auth.session?.user.id, kind, data: {} }).done
-  pushUndo(label, () => db.remove('cmd_log', { session_id: sid, kind }))
-  await saved
+function mark(kind: Flag, label: string) {
+  writeFlag(kind, true)
+  pushUndo(label, () => writeFlag(kind, false))
 }
 function finishRoll() {
   const first = !rollDone.value
@@ -188,25 +196,14 @@ function applyLocal(op: Op) {
       attendance.value = next
       return
     }
-    case 'cmd_log': {
-      const row = (op.kind === 'delete' ? op.match : op.payload) as Row
-      if (row.kind === 'roll_done') rollDone.value = op.kind !== 'delete'
-      if (row.kind === 'opening_done') openingDone.value = op.kind !== 'delete'
-      return
-    }
     case 'cmd_sessions':
       if (op.kind === 'update' && op.match?.id === session.value.id) session.value = { ...session.value, ...(op.payload as Partial<Sess>) }
   }
 }
 
-function log(kind: string, data: Record<string, unknown> = {}) {
-  if (!session.value) return
-  db.insert('cmd_log', { session_id: session.value.id, actor_id: auth.session?.user.id, kind, data })
-}
-
 async function loadSession() {
   const { data } = await supabase
-    .from('cmd_sessions').select('id, title, agenda, speaker_seconds, status')
+    .from('cmd_sessions').select('*')
     .eq('committee_id', committeeId).eq('status', 'open').order('started_at', { ascending: false }).limit(1)
   session.value = data?.[0] ?? null
   if (!session.value) return
@@ -224,7 +221,6 @@ function subscribe() {
   const f = (table: string, col = 'session_id') => ({ event: '*', schema: 'public', table, filter: `${col}=eq.${sid}` }) as const
   channel = supabase.channel(`cmd-${sid}`)
     .on('postgres_changes', f('cmd_attendance'), reload)
-    .on('postgres_changes', f('cmd_log'), reload)
     .on('postgres_changes', f('cmd_speakers'), reload)
     .on('postgres_changes', f('cmd_sessions', 'id'), reload)
     .on('postgres_changes', f('cmd_motions'), reload)
@@ -242,7 +238,7 @@ async function refreshAll() {
     supabase.from('cmd_speakers').select('*').eq('session_id', sid),
     supabase.from('cmd_motions').select('*').eq('session_id', sid).order('created_at'),
     supabase.from('cmd_votes').select('*').eq('session_id', sid).order('created_at'),
-    supabase.from('cmd_sessions').select('id, title, agenda, speaker_seconds, status').eq('id', sid).single(),
+    supabase.from('cmd_sessions').select('*').eq('id', sid).single(),
     supabase.from('cmd_ballots').select('vote_id, delegate_id, choice, cmd_votes!inner(session_id)').eq('cmd_votes.session_id', sid),
     fetchFlow(),
   ])
@@ -257,9 +253,9 @@ async function refreshAll() {
   if (!b.error) ballots.value = (b.data ?? []) as unknown as Ballot[]
   if (sess.data?.status === 'closed') return leaveSession()
   if (sess.data) session.value = sess.data
+  rollDone.value = readFlag('roll_done')
+  openingDone.value = readFlag('opening_done')
   if (flow) {
-    rollDone.value = flow.logs.some((x) => x.session_id === sid && x.kind === 'roll_done')
-    openingDone.value = flow.logs.some((x) => x.kind === 'opening_done')
     spokenBefore.value = flow.spoken.filter((x) => x.session_id !== sid).map((x) => x.delegate_id)
   }
 }
@@ -416,7 +412,7 @@ onBeforeUnmount(() => {
 async function start() {
   const { data, error: e } = await supabase.from('cmd_sessions')
     .insert({ committee_id: committeeId, title: committeeName.value })
-    .select('id, title, agenda, speaker_seconds, status').single()
+    .select('*').single()
   if (e) { error.value = t('session.needOnline'); return }
   error.value = ''
   endedElsewhere.value = false
@@ -424,7 +420,6 @@ async function start() {
   resetState()
   session.value = data
   secondsDraft.value = data.speaker_seconds
-  log('session_started')
   await carryAttendance(data.id)
   await refreshAll()
   subscribe()
@@ -435,7 +430,6 @@ function setStatus(d: Delegate, status: Status) {
   const prev = attendance.value[d.id]
   const key = { session_id: session.value!.id, delegate_id: d.id }
   db.upsert('cmd_attendance', { ...key, status, updated_at: new Date().toISOString() }, 'session_id,delegate_id')
-  log('roll_call', { country: d.country, status })
   pushUndo(t('undo.rollCall', { c: d.country }), () =>
     prev ? db.upsert('cmd_attendance', { ...key, status: prev, updated_at: new Date().toISOString() }, 'session_id,delegate_id') : db.remove('cmd_attendance', { delegate_id: d.id, session_id: key.session_id }),
   )
@@ -444,7 +438,6 @@ function markAll(status: Status) {
   const sid = session.value!.id
   const before = { ...attendance.value }
   db.upsert('cmd_attendance', delegates.value.map((d) => ({ session_id: sid, delegate_id: d.id, status })), 'session_id,delegate_id')
-  log('roll_call_all', { status })
   pushUndo(t('undo.rollCallAll'), () => {
     for (const d of delegates.value) {
       if (before[d.id]) db.upsert('cmd_attendance', { session_id: sid, delegate_id: d.id, status: before[d.id] }, 'session_id,delegate_id')
@@ -453,12 +446,15 @@ function markAll(status: Status) {
   })
 }
 
-async function endSession() {
-  if (!(await ask({ title: t('session.endConfirm'), yes: t('session.end'), danger: true })) || !session.value) return
+async function closeCommittee() {
+  if (await endSession(t('session.closeConfirm'), t('session.closeCommittee'))) confetti()
+}
+async function endSession(title = t('session.endConfirm'), yes = t('session.end')) {
+  if (!(await ask({ title, yes, danger: true })) || !session.value) return false
   const sid = session.value!.id
-  log('session_ended')
   db.update('cmd_sessions', { status: 'closed', ended_at: new Date().toISOString() }, { id: sid })
   leaveSession(false)
+  return true
 }
 function leaveSession(elsewhere = true) {
   if (channel) { supabase.removeChannel(channel); channel = null }
@@ -481,11 +477,18 @@ function resetState() {
   tab.value = 'gsl'
 }
 
+// Tells the management view whether organisers may walk in.
+const official = computed(() => session.value?.official !== false)
+function toggleOfficial() {
+  const sid = session.value!.id
+  const before = official.value
+  db.update('cmd_sessions', { official: !before }, { id: sid })
+  pushUndo(t('undo.officialMode'), () => db.update('cmd_sessions', { official: before }, { id: sid }))
+}
 function saveAgenda() {
   const prev = session.value!.agenda
   const next = agendaDraft.value.trim() || null
   db.update('cmd_sessions', { agenda: next }, { id: session.value!.id })
-  log('agenda', { agenda: next })
   pushUndo(t('undo.agenda'), () => db.update('cmd_sessions', { agenda: prev }, { id: session.value!.id }))
   panel.value = ''
 }
@@ -519,13 +522,11 @@ function saveSeconds() {
 
 function addSpeaker(d: Delegate) {
   ops.addSpeaker(session.value!.id, d.id, speakSeconds.value, speakers.value, t('undo.addSpeaker', { c: d.country }))
-  log('speaker_added', { country: d.country })
 }
 function nextSpeaker() {
   const s = current.value
   if (!s) return
   ops.finish(s, t('undo.nextSpeaker', { c: country(s.delegate_id) }))
-  log('speaker_done', { country: country(s.delegate_id) })
 }
 const previous = computed(() => ops.lastFinished(speakers.value, 'gsl'))
 function previousSpeaker() {
@@ -537,20 +538,17 @@ function previousSpeaker() {
 function yieldChair() {
   if (!current.value) return
   ops.yieldToChair(current.value, t('undo.yield'))
-  log('yield', { to: 'chair', country: country(current.value.delegate_id) })
   panel.value = ''
 }
 function yieldQuestions() {
   if (!current.value) return
   ops.yieldToQuestions(current.value, t('undo.yield'))
-  log('yield', { to: 'questions', country: country(current.value.delegate_id) })
   panel.value = ''
 }
 function yieldDelegate(d: Delegate) {
   const s = current.value
   if (!s) return
   ops.yieldToDelegate(s, d.id, remainingNum.value, queue.value, t('undo.yield'))
-  log('yield', { to: d.country, country: country(s.delegate_id) })
   panel.value = ''
 }
 
@@ -597,6 +595,7 @@ const goto = (x: string) => { if ((tabs as readonly string[]).includes(x)) tab.v
           <span class="v" :title="t('session.voting')">{{ counts.voting }}</span>
           <span class="a" :title="t('session.absent')">{{ counts.absent }}</span>
         </span>
+        <button class="mode" :class="{ off: !official }" :title="t('session.modeToggle')" @click.stop="toggleOfficial">{{ t(official ? 'session.official' : 'session.unofficial') }}</button>
         <button v-if="phase === 'main' && !openingDone && panel !== 'opening' && panel !== 'choose'" class="btn mh-opening" @click.stop="panel = 'opening'">{{ t('opening.take') }}</button>
         <ChevronDown :size="18" class="hd-arrow" :class="{ open: headOpen }" aria-hidden="true" />
       </header>
@@ -613,9 +612,11 @@ const goto = (x: string) => { if ((tabs as readonly string[]).includes(x)) tab.v
           <span class="count a"><b>{{ counts.absent }}</b>{{ t('session.absent') }}</span>
         </div>
         <div class="actions">
+          <button class="mode" :class="{ off: !official }" :title="t('session.modeToggle')" @click="toggleOfficial">{{ t(official ? 'session.official' : 'session.unofficial') }}</button>
           <button class="lang" @click="panel = panel === 'agenda' ? '' : 'agenda'">{{ t('session.setAgenda') }}</button>
           <button v-if="phase !== 'roll'" class="btn small" @click="panel = panel === 'roll' ? '' : 'roll'">{{ t('session.rollCall') }}</button>
-          <button class="lang end" @click="endSession">{{ t('session.end') }}</button>
+          <button class="lang end" @click="endSession()">{{ t('session.end') }}</button>
+          <button class="lang end" @click="closeCommittee">{{ t('session.closeCommittee') }}</button>
         </div>
         </div>
       </header>
@@ -643,7 +644,7 @@ const goto = (x: string) => { if ((tabs as readonly string[]).includes(x)) tab.v
       </div>
       <OpeningSpeech
         v-else-if="panel === 'opening'" :session-id="session.id" :delegates="delegates" :attendance="attendance"
-        :speakers="speakers" :spoken-before="spokenBefore" :now="now" @log="log" @finish="finishOpening" @back="panel = ''"
+        :speakers="speakers" :spoken-before="spokenBefore" :now="now" @finish="finishOpening" @back="panel = ''"
       />
       <template v-else>
       <div v-if="tab === 'gsl' && gslSetup" class="gs rise">
@@ -725,16 +726,16 @@ const goto = (x: string) => { if ((tabs as readonly string[]).includes(x)) tab.v
       <div v-if="tab !== 'gsl'" :key="tab" class="modes rise">
         <MotionsTab
           v-if="tab === 'motions'" :session-id="session.id" :motions="motions" :delegates="delegates" :attendance="attendance"
-          :default-seconds="session.speaker_seconds" @log="log" @goto="goto"
+          :default-seconds="session.speaker_seconds" @goto="goto"
         />
         <CaucusPanel
-          v-else-if="tab === 'mod' || tab === 'unmod' || tab === 'single'" :key="tab" :kind="tab" :session-id="session.id" :motions="motions"
+          v-else-if="tab === 'mod' || tab === 'unmod' || tab === 'single'" :key="tab" :kind="tab" :official="official" :session-id="session.id" :motions="motions"
           :delegates="delegates" :attendance="attendance" :speakers="speakers" :now="now" :default-seconds="session.speaker_seconds"
-          @log="log"
+         
         />
         <VoteTab
           v-else-if="tab === 'vote'" :session-id="session.id" :votes="votes" :ballots="ballots" :motions="motions"
-          :delegates="delegates" :attendance="attendance" @log="log"
+          :delegates="delegates" :attendance="attendance"
         />
       </div>
 
@@ -850,6 +851,8 @@ const goto = (x: string) => { if ((tabs as readonly string[]).includes(x)) tab.v
 .gs-clear:hover:not(:disabled) { background: var(--danger-soft); color: var(--danger); border-color: var(--danger-line) }
 .mini-head { display: flex; align-items: center; gap: 12px; margin-top: 4px; padding: 8px 10px 8px 18px }
 .mini-head strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-display); font-size: 1.15rem }
+.mode { flex: none; border: 0; border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; background: var(--danger-soft); color: var(--danger) }
+.mode.off { background: var(--success-soft); color: var(--success-text) }
 .mh-counts { display: flex; gap: 6px }
 .mh-counts span { min-width: 34px; padding: 3px 10px; border-radius: 999px; text-align: center; font-weight: 700; font-size: 14px }
 .mh-counts .p { background: var(--success-soft); color: var(--success-text) }

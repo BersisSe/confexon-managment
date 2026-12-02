@@ -19,7 +19,7 @@ const props = defineProps<{
   spokenBefore: string[]
   now: number
 }>()
-const emit = defineEmits<{ back: []; finish: []; log: [kind: string, data: Record<string, unknown>] }>()
+const emit = defineEmits<{ back: []; finish: [] }>()
 const { t } = useI18n()
 
 const seconds = ref(90)
@@ -56,7 +56,6 @@ function next() {
   const s = current.value
   if (!s) return
   ops.finish(s, t('undo.nextSpeaker', { c: country(s) }))
-  emit('log', 'speaker_done', { country: country(s) })
 }
 function back() {
   const s = previous.value

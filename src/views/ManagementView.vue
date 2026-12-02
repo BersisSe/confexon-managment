@@ -1,15 +1,14 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ArrowUpRight, Building2, Clock, FileText, Mic, Radio, ShieldCheck, Users } from 'lucide-vue-next'
+import { ArrowUpRight, Building2, FileText, Mic, Radio, ShieldCheck, Users } from 'lucide-vue-next'
 import { supabase } from '@/lib/supabase'
 import { fmt, left } from '@/lib/time'
 
 interface Committee { id: string; name: string; event_id: string; events: { title: string } | null }
-interface Sess { id: string; committee_id: string; agenda: string | null; started_at: string }
+interface Sess { id: string; committee_id: string; agenda: string | null; started_at: string; official?: boolean }
 interface Att { session_id: string; delegate_id: string; status: string }
 interface Spk { session_id: string; delegate_id: string; position: number; duration_seconds: number; elapsed_ms: number; running_since: string | null }
-interface Log { session_id: string; kind: string; data: Record<string, unknown>; created_at: string }
 
 const { t, locale } = useI18n()
 const committees = ref<Committee[]>([])
@@ -17,7 +16,6 @@ const delegates = ref<{ id: string; committee_id: string; country: string }[]>([
 const sessions = ref<Sess[]>([])
 const attendance = ref<Att[]>([])
 const speakers = ref<Spk[]>([])
-const logs = ref<Log[]>([])
 const loading = ref(true)
 const failed = ref(false)
 const filter = ref<'all' | 'live' | 'idle'>('all')
@@ -30,7 +28,7 @@ async function load() {
   const [c, d, s] = await Promise.all([
     supabase.from('cmd_committees').select('id, name, event_id, events(title)').order('sort_order'),
     supabase.from('cmd_delegates').select('id, committee_id, country'),
-    supabase.from('cmd_sessions').select('id, committee_id, agenda, started_at').eq('status', 'open'),
+    supabase.from('cmd_sessions').select('*').eq('status', 'open'),
   ])
   // On failure keep what is on screen and say so, instead of looking empty.
   if (c.error || d.error || s.error) return fail()
@@ -39,17 +37,15 @@ async function load() {
   sessions.value = s.data ?? []
   const ids = sessions.value.map((x) => x.id)
   if (ids.length) {
-    const [a, sp, lg] = await Promise.all([
+    const [a, sp] = await Promise.all([
       supabase.from('cmd_attendance').select('session_id, delegate_id, status').in('session_id', ids),
       supabase.from('cmd_speakers').select('session_id, delegate_id, position, duration_seconds, elapsed_ms, running_since').in('session_id', ids).is('finished_at', null),
-      supabase.from('cmd_log').select('session_id, kind, data, created_at').in('session_id', ids).order('created_at', { ascending: false }).limit(80),
     ])
-    if (a.error || sp.error || lg.error) return fail()
+    if (a.error || sp.error) return fail()
     attendance.value = a.data ?? []
     speakers.value = (sp.data ?? []) as Spk[]
-    logs.value = (lg.data ?? []) as Log[]
   } else {
-    attendance.value = []; speakers.value = []; logs.value = []
+    attendance.value = []; speakers.value = []
   }
   failed.value = false
   loading.value = false
@@ -67,22 +63,12 @@ onMounted(() => {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'cmd_sessions' }, reload)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'cmd_attendance' }, reload)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'cmd_speakers' }, reload)
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'cmd_log' }, reload)
     .subscribe()
 })
 onBeforeUnmount(() => {
   clearInterval(tick); clearTimeout(timer)
   if (channel) supabase.removeChannel(channel)
 })
-
-const rtf = computed(() => new Intl.RelativeTimeFormat(locale.value, { numeric: 'auto' }))
-function ago(iso: string) {
-  const s = Math.round((new Date(iso).getTime() - now.value) / 1000)
-  const a = Math.abs(s)
-  if (a < 45) return rtf.value.format(0, 'second')
-  if (a < 3600) return rtf.value.format(Math.round(s / 60), 'minute')
-  return rtf.value.format(Math.round(s / 3600), 'hour')
-}
 
 const country = (id: string) => delegates.value.find((d) => d.id === id)?.country ?? '—'
 
@@ -92,7 +78,6 @@ const cards = computed(() => committees.value.map((c) => {
   let present = 0, voting = 0, rolled = 0, queued = 0
   let current: { country: string; left: number; running: boolean } | null = null
   let next: string | null = null
-  let last: Log | null = null
   if (sess) {
     const att = attendance.value.filter((a) => a.session_id === sess.id)
     rolled = att.length
@@ -108,14 +93,13 @@ const cards = computed(() => committees.value.map((c) => {
       }
     }
     if (q[1]) next = country(q[1].delegate_id)
-    last = logs.value.find((l) => l.session_id === sess.id) ?? null
   }
   const here = present + voting
   const majority = Math.floor(total / 2) + 1
   const third = Math.ceil(total / 3)
   const quorum: 'none' | 'third' | 'majority' = !rolled ? 'none' : here >= majority ? 'majority' : here >= third ? 'third' : 'none'
   return {
-    c, total, sess, here, rolled, current, next, queued, last, quorum,
+    c, total, sess, here, rolled, current, next, queued, quorum,
     pct: total ? Math.min(100, Math.round((here / total) * 100)) : 0,
     thirdPct: total ? Math.round((third / total) * 100) : 33,
     majPct: total ? Math.round((majority / total) * 100) : 50,
@@ -143,11 +127,6 @@ const stats = computed(() => ({
   queued: cards.value.reduce((n, x) => n + x.queued, 0),
   majority: cards.value.filter((x) => x.sess && x.quorum === 'majority').length,
 }))
-
-function lastText(l: Log) {
-  const d = l.data as { country?: string; agenda?: string }
-  return t(`management.log.${l.kind}`, { country: d.country ?? '', agenda: d.agenda ?? '' })
-}
 </script>
 
 <template>
@@ -190,6 +169,7 @@ function lastText(l: Log) {
           </header>
 
           <template v-if="x.sess">
+            <p class="mode" :class="{ off: x.sess.official === false }">{{ t(x.sess.official === false ? 'management.unofficial' : 'management.official') }}</p>
             <p class="agenda"><FileText :size="15" /> <span :class="{ none: !x.sess.agenda }">{{ x.sess.agenda || t('management.noAgenda') }}</span></p>
 
             <div class="attend">
@@ -213,7 +193,7 @@ function lastText(l: Log) {
             <p v-if="x.next" class="next small"><b>{{ t('management.next') }}</b> {{ x.next }}<span v-if="x.queued > 2" class="muted"> · {{ t('management.queued', { n: x.queued - 1 }) }}</span></p>
 
             <footer>
-              <span class="last"><Clock :size="13" /> {{ x.last ? `${lastText(x.last)} · ${ago(x.last.created_at)}` : t('management.noActivity') }}</span>
+              <span class="last">{{ t('management.open') }}</span>
               <ArrowUpRight :size="16" class="go" />
             </footer>
           </template>
@@ -229,6 +209,8 @@ function lastText(l: Log) {
 </template>
 
 <style scoped>
+.mode { margin: 0; padding: 6px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; background: var(--danger-soft); color: var(--danger) }
+.mode.off { background: var(--success-soft); color: var(--success-text) }
 .pagehead { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap }
 .pagehead p { margin: 0 }
 .filters { display: flex; padding: 3px; gap: 2px; background: var(--cream-deep); border-radius: 12px }

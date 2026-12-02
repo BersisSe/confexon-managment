@@ -7,9 +7,11 @@ const router = createRouter({
     { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue') },
     { path: '/', name: 'committees', component: () => import('@/views/CommitteesView.vue'), meta: { auth: true } },
     { path: '/management', name: 'management', component: () => import('@/views/ManagementView.vue'), meta: { auth: true } },
+    { path: '/resolutions', name: 'resolutions', component: () => import('@/views/ResolutionsView.vue'), meta: { auth: true } },
     { path: '/team', name: 'team', component: () => import('@/views/TeamView.vue'), meta: { auth: true } },
     { path: '/committee/:id/session', name: 'session', component: () => import('@/views/SessionView.vue'), meta: { auth: true } },
-    { path: '/committee/:id/rapporteur', name: 'rapporteur', component: () => import('@/views/RapporteurView.vue'), meta: { auth: true } },
+    // Rapporteur page is switched off until it gets a rework; old links land on the roster.
+    { path: '/committee/:id/rapporteur', redirect: (to) => ({ name: 'roster', params: { id: to.params.id } }) },
     { path: '/committee/:id', name: 'roster', component: () => import('@/views/RosterView.vue'), meta: { auth: true } },
   ],
 })

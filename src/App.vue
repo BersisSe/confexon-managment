@@ -3,6 +3,7 @@ import { LogOut } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import ThemeToggle from '@/components/ThemeToggle.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import BootIntro from '@/components/BootIntro.vue'
 import { useRoute, useRouter } from 'vue-router'
 import { computed } from 'vue'
 import { setLocale, SUPPORTED } from './i18n'
@@ -32,8 +33,9 @@ async function logout() {
       </RouterLink>
 
       <nav v-if="auth.session" class="links" :aria-label="t('nav.main')">
-        <RouterLink to="/" :class="{ active: $route.name !== 'team' && $route.name !== 'management' }">{{ t('nav.committees') }}</RouterLink>
+        <RouterLink to="/" :class="{ active: $route.name !== 'team' && $route.name !== 'management' && $route.name !== 'resolutions' }">{{ t('nav.committees') }}</RouterLink>
         <RouterLink v-if="live.isAdmin" to="/management" active-class="active">{{ t('nav.management') }}</RouterLink>
+        <RouterLink v-if="live.isAdmin" to="/resolutions" active-class="active">{{ t('reso.title') }}</RouterLink>
         <RouterLink v-if="live.isAdmin" to="/team" active-class="active">{{ t('nav.team') }}</RouterLink>
       </nav>
 
@@ -66,6 +68,7 @@ async function logout() {
     </header>
     <RouterView />
     <ConfirmDialog />
+    <BootIntro />
   </div>
 </template>
 

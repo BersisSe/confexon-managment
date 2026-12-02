@@ -6,6 +6,7 @@ export interface Speaker {
   elapsed_ms: number; running_since: string | null; finished_at: string | null
   list: 'gsl' | 'mod' | 'single'; motion_id: string | null
   yielded_to: 'chair' | 'questions' | 'delegate' | null; yielded_from: string | null
+  right_of_reply?: boolean
 }
 export type MotionKind = 'mod' | 'unmod' | 'single' | 'close_debate' | 'suspend' | 'adjourn' | 'other'
 export interface Motion {

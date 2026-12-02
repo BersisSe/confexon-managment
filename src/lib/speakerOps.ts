@@ -98,6 +98,32 @@ export function yieldToDelegate(
   pushUndo(label, () => { db.remove(T, { id: row.id }); undoFinish() })
 }
 
+// A right of reply takes the floor at once. Whoever was speaking waits behind it
+// with the time they had left. Several replies keep the order they were granted.
+export function rightOfReply(
+  sessionId: string, motionId: string, delegateId: string, seconds: number, queue: Speaker[], label: string,
+  // Set when the reply uses this delegate's speaking time instead of its own.
+  fromDelegate: string | null = null,
+) {
+  let at = 0
+  while (queue[at]?.right_of_reply) at++
+  const prev = queue[at - 1]
+  const head = queue[0]
+  const position = prev ? prev.position + 1 : head ? head.position - 1 : 1
+  // Make room behind the replies already waiting.
+  const moved = prev ? queue.slice(at) : []
+  for (const s of moved) db.update(T, { position: s.position + 1 }, { id: s.id })
+  const { row } = db.insert(T, {
+    session_id: sessionId, delegate_id: delegateId, position, duration_seconds: seconds,
+    elapsed_ms: 0, running_since: null, finished_at: null, yielded_to: null, yielded_from: fromDelegate,
+    list: 'mod', motion_id: motionId, right_of_reply: true,
+  })
+  pushUndo(label, () => {
+    db.remove(T, { id: row.id })
+    for (const s of moved) db.update(T, { position: s.position }, { id: s.id })
+  })
+}
+
 // The most recently finished speaker of a list, i.e. the one "previous" brings back.
 export const lastFinished = (all: Speaker[], list: Speaker['list'], motionId: string | null = null) =>
   all.filter((s) => s.list === list && (list === 'gsl' || s.motion_id === motionId) && s.finished_at)

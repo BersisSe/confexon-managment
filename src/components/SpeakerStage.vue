@@ -20,10 +20,15 @@ const props = withDefaults(defineProps<{
   canYield?: boolean
   yieldedTo?: string | null
   yieldedFrom?: string | null
+  reply?: boolean
+  canReply?: boolean
+  // Why a reply cannot be asked for right now.
+  replyBlocked?: string
+  behind?: string | null
   doneLabel?: string
   canPrevious?: boolean
 }>(), { showNext: true })
-const emit = defineEmits<{ previous: []; play: []; reset: []; done: []; adjust: [seconds: number]; yield: []; 'update:settingsOpen': [open: boolean] }>()
+const emit = defineEmits<{ previous: []; play: []; reset: []; done: []; adjust: [seconds: number]; yield: []; reply: []; 'update:settingsOpen': [open: boolean] }>()
 const { t } = useI18n()
 
 const up = computed(() => !!props.current && props.remainingMs <= 0)
@@ -68,7 +73,7 @@ onBeforeUnmount(() => clearTimeout(hitTimer))
 // Space always means play/pause (Enter still presses a focused button).
 function onShortcut(e: KeyboardEvent) {
   if (e.ctrlKey || e.metaKey || e.altKey || props.settingsOpen || document.querySelector('[aria-modal="true"]')) return
-  if ((e.target as HTMLElement).closest?.('input, textarea, select, [contenteditable]')) return
+  if ((e.target as HTMLElement).closest?.('input, textarea, select, [contenteditable], [data-rtr]')) return
   // "Previous" also works after the list ran out; everything else needs a speaker.
   if (e.code === 'KeyP' && props.canPrevious) {
     e.preventDefault()
@@ -123,8 +128,9 @@ const more = computed(() => Math.max(0, props.next.length - 9))
         </Transition>
       </div>
       <span class="lbl">{{ t('session.currentSpeaker') }}</span>
-      <div :key="current ?? ''" class="who rise" :class="{ none: !current }"><CountryFlag :name="current" />{{ current ?? t('session.nobodyShort') }}</div>
-      <p v-if="yieldedFrom" class="tagline">{{ t('session.yieldedFrom', { c: yieldedFrom }) }}</p>
+      <div :key="current ?? ''" class="who rise" :class="{ none: !current }"><span class="flags"><CountryFlag v-if="behind" :key="behind" class="back" :name="behind" /><CountryFlag :name="current" /></span>{{ current ?? t('session.nobodyShort') }}</div>
+      <p v-if="reply" class="tagline q">{{ t('session.rightOfReply') }}</p>
+      <p v-else-if="yieldedFrom" class="tagline">{{ t('session.yieldedFrom', { c: yieldedFrom }) }}</p>
       <p v-else-if="yieldedTo === 'questions'" class="tagline q">{{ t('session.yieldQuestions') }}</p>
       <!-- Decorative: the clock below says the same in text. -->
       <div class="timebar" :class="{ low: remainingMs <= 10000 }" aria-hidden="true"><i :style="{ transform: `scaleX(${share})` }" /></div>
@@ -139,6 +145,7 @@ const more = computed(() => Math.max(0, props.next.length - 9))
           <button :disabled="!canPrevious" aria-keyshortcuts="P" :class="{ hit: hit === 'KeyP' }" @click="emit('previous')"><SkipBack :size="18" />{{ t('session.previous') }}<kbd>P</kbd></button>
           <button :disabled="!current" aria-keyshortcuts="R" :class="{ hit: hit === 'KeyR' }" @click="emit('reset')"><RotateCcw :size="18" />{{ t('session.reset') }}<kbd>R</kbd></button>
           <button v-if="canYield" :disabled="!current || !!yieldedFrom" :title="yieldedFrom ? t('session.noReYield') : ''" aria-keyshortcuts="D" :class="{ hit: hit === 'KeyD' }" @click="emit('yield')">{{ t('session.yield') }}<kbd>D</kbd></button>
+          <button v-if="canReply" :disabled="!!replyBlocked" :title="replyBlocked" aria-haspopup="dialog" @click="emit('reply')">{{ t('session.rightOfReply') }}</button>
           <button class="done" :class="{ hit: hit === 'KeyN' }" :disabled="!current" aria-keyshortcuts="N" @click="emit('done')">{{ doneLabel ?? t('session.next') }}<kbd>N</kbd></button>
         </div>
       </div>
@@ -176,7 +183,12 @@ const more = computed(() => Math.max(0, props.next.length - 9))
 .lbl { display: block; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--text-tertiary); font-weight: 700 }
 .who { font-family: var(--font-display); font-weight: 700; line-height: 1.05; font-size: clamp(1.8rem, min(6.5vw, 7.5vh), 5rem); margin: 6px 0 0; overflow-wrap: anywhere }
 /* Current speaker: flag on top, name below. cover crops the PNG's blank top/bottom. */
-.who .flag { display: block; width: 1.9em; height: 1.27em; object-fit: cover; margin: 0 auto .16em }
+.who .flags { display: block; position: relative; width: 1.9em; margin: 0 auto }
+.who .flag { display: block; position: relative; width: 1.9em; height: 1.27em; object-fit: cover; margin: 0 auto .16em }
+/* The interrupted speaker's flag steps back, peeking out behind the replier's. */
+.who .flag.back { position: absolute; inset: 0 auto auto 0; opacity: .5; transform: translate(-45%, -8%) scale(.75); animation: step-back .3s var(--ease-out) }
+@keyframes step-back { from { opacity: 1; transform: none } }
+@media (prefers-reduced-motion: reduce) { .who .flag.back { animation: none } }
 .who.none { color: var(--text-tertiary); font-size: clamp(1.6rem, 4vw, 2.6rem) }
 .tagline { margin: 6px 0 0; font-weight: 700; color: var(--info) }
 .tagline.q { color: var(--accent-dark) }
