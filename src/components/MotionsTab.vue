@@ -191,12 +191,12 @@ function remove(m: Motion) {
 .m-empty { margin: 8px 0 0; padding: 22px; text-align: center; border: 1px dashed var(--divider); border-radius: var(--radius); color: var(--text-tertiary) }
 .m-list, .m-past { list-style: none; padding: 0; margin: 10px 0 0; display: grid }
 .m-list { gap: 12px }
-.m-item { display: grid; gap: 14px; padding: 16px; border-radius: 18px; background: var(--cream); border: 1px solid var(--divider); border-left: 4px solid var(--accent) }
+.m-item { display: grid; gap: 14px; padding: 16px; border-radius: 10px; background: var(--cream); border: 1px solid var(--divider); border-left: 4px solid var(--accent) }
 .mo-enter-active, .mo-leave-active, .mo-move { transition: opacity .2s ease, transform .22s var(--ease-out) }
 .mo-enter-from, .mo-leave-to { opacity: 0; transform: translateY(-8px) scale(.97) }
 .m-top { display: flex; align-items: center; gap: 12px }
-.m-icon { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-dark) }
-.m-icon.small { width: 32px; height: 32px; border-radius: 10px; background: var(--cream-deep); color: var(--text-muted) }
+.m-icon { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 8px; background: var(--accent-soft); color: var(--accent-dark) }
+.m-icon.small { width: 32px; height: 32px; border-radius: 6px; background: var(--cream-deep); color: var(--text-muted) }
 .m-text { flex: 1; min-width: 0; display: grid; overflow-wrap: anywhere }
 .m-text strong { font-family: var(--font-display); font-size: 1.25rem; line-height: 1.2 }
 .m-text small { font-size: 12px; color: var(--text-tertiary) }

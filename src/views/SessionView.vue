@@ -759,7 +759,7 @@ const goto = (x: string) => { if ((tabs as readonly string[]).includes(x)) tab.v
 <style scoped>
 .console { padding-bottom: 112px }
 .strip { display: flex; align-items: center; gap: 10px; padding: 10px 0 }
-.strip .back { text-decoration: none; font-size: 22px; line-height: 1; padding: 4px 10px; border-radius: 10px; color: var(--text-muted) }
+.strip .back { text-decoration: none; font-size: 22px; line-height: 1; padding: 4px 10px; border-radius: 6px; color: var(--text-muted) }
 .strip .back:hover { background: var(--cream-deep) }
 .strip .grow { flex: 1 }
 .net { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: var(--success-soft); color: var(--success-text) }
@@ -769,17 +769,17 @@ const goto = (x: string) => { if ((tabs as readonly string[]).includes(x)) tab.v
 .net.reconnecting, .net.syncing { background: var(--warn-soft); color: var(--warn-text) }
 .net.reconnecting i, .net.syncing i { background: #d99a2b; animation: blink 1s infinite }
 @keyframes blink { 50% { opacity: .3 } }
-.offline { background: var(--danger-soft); border: 1px solid var(--danger-line); color: var(--danger); border-radius: 10px; padding: 8px 14px; margin: 0 0 10px; font-weight: 600 }
+.offline { background: var(--danger-soft); border: 1px solid var(--danger-line); color: var(--danger); border-radius: 6px; padding: 8px 14px; margin: 0 0 10px; font-weight: 600 }
 .sform { display: grid; gap: 12px; max-width: none }
 .sform h3 { margin: 0; font-size: 1.05rem }
 .sform .small { margin: -6px 0 0 }
 .stepper { display: grid; grid-template-columns: 44px 1fr 44px; gap: 8px }
-.stepper button { height: 44px; border-radius: 12px; border: 1px solid var(--divider); background: var(--white); font-size: 20px; cursor: pointer }
+.stepper button { height: 44px; border-radius: 8px; border: 1px solid var(--divider); background: var(--white); font-size: 20px; cursor: pointer }
 .stepper button:hover { background: var(--cream-deep) }
 .stepper input { text-align: center; font-size: 1.4rem; font-weight: 700; font-family: var(--font-display); min-width: 0 }
 .preview { margin: -2px 0 0; text-align: center; color: var(--text-muted); font-variant-numeric: tabular-nums; font-weight: 600 }
 .presets { display: flex; gap: 6px }
-.presets button { flex: 1; height: 36px; border-radius: 10px; border: 1px solid var(--divider); background: var(--white); font: inherit; font-weight: 700; cursor: pointer }
+.presets button { flex: 1; height: 36px; border-radius: 6px; border: 1px solid var(--divider); background: var(--white); font: inherit; font-weight: 700; cursor: pointer }
 .presets button.on { background: var(--accent); color: #fff; border-color: var(--accent) }
 .chk { display: flex; align-items: flex-start; gap: 10px; font-weight: 500; font-size: 14px; cursor: pointer }
 .chk input { min-height: 0; width: 18px; height: 18px; margin-top: 1px; accent-color: var(--accent) }
@@ -798,7 +798,7 @@ const goto = (x: string) => { if ((tabs as readonly string[]).includes(x)) tab.v
 .pgrid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); max-height: 40vh }
 .label { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-tertiary); font-weight: 700 }
 .counts { display: flex; gap: 8px }
-.count { display: grid; place-items: center; min-width: 72px; padding: 6px 10px; border-radius: 12px; font-size: 12px; font-weight: 600 }
+.count { display: grid; place-items: center; min-width: 72px; padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: 600 }
 .count b { font-size: 22px; font-family: var(--font-display) }
 .count.p { background: var(--success-soft); color: var(--success-text) }
 .count.v { background: var(--info-soft); color: var(--info) }
@@ -812,18 +812,18 @@ const goto = (x: string) => { if ((tabs as readonly string[]).includes(x)) tab.v
 .clock span { color: var(--text-tertiary) }
 .timer.up .clock { color: var(--danger) }
 .ctrl { display: flex; justify-content: center; gap: 10px }
-.ctrl button { width: 56px; height: 44px; border-radius: 12px; border: 1px solid var(--divider); background: var(--white); font-size: 18px; cursor: pointer }
+.ctrl button { width: 56px; height: 44px; border-radius: 8px; border: 1px solid var(--divider); background: var(--white); font-size: 18px; cursor: pointer }
 .ctrl .go { background: var(--accent); color: #fff; border-color: var(--accent); width: 96px }
 .ctrl button:disabled { opacity: .4; cursor: default }
 .timer h3 { margin: 24px 0 8px; font-size: 1.05rem }
-.cur { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: var(--accent-soft); border-radius: 12px; font-size: 1.2rem }
+.cur { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: var(--accent-soft); border-radius: 8px; font-size: 1.2rem }
 .up-list { margin: 0; padding-left: 22px; display: grid; gap: 6px }
 .up-list li { padding-right: 4px }
 .x { float: right; border: 0; background: none; cursor: pointer; color: var(--text-tertiary); font-size: 18px }
 .pick { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; max-height: 52vh; overflow: auto }
-.pick button { width: 100%; display: flex; justify-content: space-between; border: 1px solid var(--divider); background: var(--white); border-radius: 10px; padding: 10px 14px; font: inherit; font-weight: 600; cursor: pointer }
+.pick button { width: 100%; display: flex; justify-content: space-between; border: 1px solid var(--divider); background: var(--white); border-radius: 6px; padding: 10px 14px; font: inherit; font-weight: 600; cursor: pointer }
 .pick button:hover { border-color: var(--accent); background: var(--accent-soft) }
-.tabbar { position: fixed; z-index: 20; left: 0; right: 0; bottom: calc(22px + env(safe-area-inset-bottom)); width: fit-content; max-width: calc(100% - 24px); margin: 0 auto; display: flex; gap: 4px; padding: 6px; overflow-x: auto; scrollbar-width: none; background: var(--surface-glass); backdrop-filter: blur(14px); border: 1px solid var(--divider); border-radius: 999px; box-shadow: var(--shadow-lg) }
+.tabbar { position: fixed; z-index: 20; left: 0; right: 0; bottom: calc(22px + env(safe-area-inset-bottom)); width: fit-content; max-width: calc(100% - 24px); margin: 0 auto; display: flex; gap: 4px; padding: 6px; overflow-x: auto; scrollbar-width: none; background: var(--surface-glass); border: 1px solid var(--divider); border-radius: 10px; box-shadow: var(--shadow-md) }
 .tabbar button { position: relative; flex: none; border: 0; background: none; padding: 11px 20px; border-radius: 999px; font: inherit; font-weight: 700; color: var(--text-tertiary); cursor: pointer; transition: background var(--dur-fast) ease, color var(--dur-fast) ease }
 .tabbar button:hover { background: var(--cream-deep); color: var(--text) }
 .tabbar button.on { background: var(--accent); color: #fff }
@@ -835,7 +835,7 @@ const goto = (x: string) => { if ((tabs as readonly string[]).includes(x)) tab.v
 .tb-handle.away { opacity: 0; pointer-events: none }
 .tb-handle .dot { top: -2px; right: -14px }
 .yl-back { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 16px; background: rgb(0 0 0 / .5); backdrop-filter: blur(3px) }
-.yl-box { display: flex; flex-direction: column; gap: 12px; width: min(760px, 100%); max-height: calc(100vh - 32px); padding: 22px; border-radius: 22px; background: var(--white); border: 1px solid var(--divider); box-shadow: var(--shadow-lg); animation: rise .2s var(--ease-out) backwards }
+.yl-box { display: flex; flex-direction: column; gap: 12px; width: min(760px, 100%); max-height: calc(100vh - 32px); padding: 22px; border-radius: 10px; background: var(--white); border: 1px solid var(--divider); box-shadow: var(--shadow-lg); animation: rise .2s var(--ease-out) backwards }
 .yl-head { display: flex; justify-content: space-between; align-items: center; gap: 12px }
 .yl-head h3 { margin: 0; font-size: 1.3rem }
 .yl-close { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 999px; background: var(--cream-deep); color: var(--text); cursor: pointer }
@@ -867,7 +867,7 @@ const goto = (x: string) => { if ((tabs as readonly string[]).includes(x)) tab.v
 .hd .top { position: absolute; top: 100%; left: 0; right: 0; margin-top: 0; box-shadow: var(--shadow-lg) }
 .hd-enter-active, .hd-leave-active { transition: opacity .16s ease, translate .18s var(--ease-out) }
 .hd-enter-from, .hd-leave-to { opacity: 0; translate: 0 -8px }
-.ch { display: grid; justify-items: center; gap: 20px; padding: 48px 20px; text-align: center; border-radius: 22px }
+.ch { display: grid; justify-items: center; gap: 20px; padding: 48px 20px; text-align: center; border-radius: 10px }
 .ch h1 { margin: 0 }
 .ch-acts { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center }
 .ch-acts button { min-width: 200px; min-height: 56px; border-radius: 999px; font-size: 16px; justify-content: center }

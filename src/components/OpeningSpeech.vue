@@ -105,7 +105,7 @@ function back() {
 .os-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px }
 .os-head h1 { margin: 0 }
 .os-acts { display: flex; gap: 8px }
-.os-setup { display: grid; justify-items: center; gap: 20px; padding: 36px 20px; text-align: center; border-radius: 22px; background: var(--white); border: 1px solid var(--divider); box-shadow: var(--shadow-sm) }
+.os-setup { display: grid; justify-items: center; gap: 20px; padding: 36px 20px; text-align: center; border-radius: 10px; background: var(--white); border: 1px solid var(--divider); box-shadow: var(--shadow-sm) }
 .os-setup p { margin: 0; color: var(--text-muted) }
 .os-stepper { display: flex; align-items: center; gap: 20px }
 .os-stepper button { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; border: 1px solid var(--divider); background: var(--white); color: var(--text); cursor: pointer }

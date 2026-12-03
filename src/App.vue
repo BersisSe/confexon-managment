@@ -73,13 +73,13 @@ async function logout() {
 </template>
 
 <style>
-body { background-image: radial-gradient(var(--dot) 1px, transparent 1px), var(--grad-glow); background-size: 22px 22px, 900px 600px; background-repeat: repeat, no-repeat; background-position: 0 0, 70% -120px }
-.topbar { position: sticky; top: 12px; z-index: 10; display: flex; align-items: center; gap: 14px; margin: 12px 0 8px; padding: 8px 10px 8px 14px; background: var(--surface-glass); backdrop-filter: blur(14px) saturate(1.2); border: 1px solid var(--divider); border-radius: 18px; box-shadow: var(--shadow-sm) }
+
+.topbar { position: sticky; top: 12px; z-index: 10; display: flex; align-items: center; gap: 14px; margin: 12px 0 8px; padding: 8px 10px 8px 14px; background: var(--surface-glass); border: 1px solid var(--divider); border-radius: 10px; box-shadow: var(--shadow-sm) }
 .links { display: flex; gap: 4px; margin-left: 6px }
-.links a { padding: 8px 14px; border-radius: 12px; text-decoration: none; font-weight: 600; color: var(--text-muted); transition: background var(--dur-fast) ease, color var(--dur-fast) ease }
+.links a { padding: 8px 14px; border-radius: 8px; text-decoration: none; font-weight: 600; color: var(--text-muted); transition: background var(--dur-fast) ease, color var(--dur-fast) ease }
 .links a:hover { background: var(--cream-deep); color: var(--text) }
 .links a.active { background: var(--accent-soft); color: var(--accent-dark) }
-.seglang { display: flex; padding: 3px; gap: 2px; background: var(--cream-deep); border-radius: 12px }
+.seglang { display: flex; padding: 3px; gap: 2px; background: var(--cream-deep); border-radius: 8px }
 .seglang button { border: 0; background: none; padding: 5px 11px; border-radius: 9px; font: inherit; font-size: 13px; font-weight: 700; color: var(--text-muted); cursor: pointer }
 .seglang button[aria-pressed='true'] { background: var(--white); color: var(--text); box-shadow: var(--shadow-sm) }
 .livepill { display: inline-flex; align-items: center; gap: 8px; max-width: 220px; padding: 6px 12px; border-radius: 999px; background: var(--success-soft); color: var(--success-text); font-size: 13px; font-weight: 700; text-decoration: none; border: 1px solid var(--success-line) }
@@ -90,7 +90,7 @@ body { background-image: radial-gradient(var(--dot) 1px, transparent 1px), var(-
 @media (max-width: 640px) { .livepill .ln { display: none } }
 .user { display: flex; align-items: center; gap: 6px; padding-left: 10px; border-left: 1px solid var(--divider) }
 .avatar { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700 }
-.out { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 10px; background: none; color: var(--text-muted); cursor: pointer }
+.out { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 6px; background: none; color: var(--text-muted); cursor: pointer }
 .out:hover { background: var(--danger-soft); color: var(--danger) }
 @media (max-width: 640px) { .brand { display: none } .topbar { gap: 8px } .links a { padding: 8px 10px } }
 a.card.row { transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out), border-color var(--dur-fast) ease }
@@ -101,7 +101,7 @@ a.card.row:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); bo
 .logo { flex: none; display: flex; align-items: center; gap: 10px; text-decoration: none }
 .brand { font-family: var(--font-display) }
 .grow { flex: 1 }
-.lang { border: 1px solid var(--divider); background: var(--white); border-radius: 10px; padding: 6px 10px; font-weight: 700; cursor: pointer }
+.lang { border: 1px solid var(--divider); background: var(--white); border-radius: 6px; padding: 6px 10px; font-weight: 700; cursor: pointer }
 .navlink { text-decoration: none; color: inherit }
 .lang[aria-pressed='true'] { background: var(--accent); color: #fff; border-color: var(--accent) }
 h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); margin: 24px 0 8px }
@@ -112,7 +112,7 @@ h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); margin: 24px 0 8px }
 .list { list-style: none; padding: 0; display: grid; gap: 12px }
 form { display: grid; gap: 14px; max-width: 380px }
 label { display: grid; gap: 6px; font-weight: 600 }
-input { min-height: 44px; border: 1px solid var(--divider); border-radius: 10px; padding: 0 12px; font: inherit }
+input { min-height: 44px; border: 1px solid var(--divider); border-radius: 6px; padding: 0 12px; font: inherit }
 .btn:disabled { opacity: .6; cursor: default }
 .tbl { width: 100%; border-collapse: collapse; background: var(--white); border-radius: var(--radius); overflow: hidden }
 .tbl th, .tbl td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--divider) }

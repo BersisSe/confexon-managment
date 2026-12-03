@@ -166,13 +166,13 @@ const more = computed(() => Math.max(0, props.next.length - 9))
 <style scoped>
 .stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 300px); gap: 18px }
 .stage.solo { grid-template-columns: 1fr }
-.now, .next { background: var(--white); border: 1px solid var(--divider); border-radius: 22px; padding: clamp(12px, 2vh, 26px); box-shadow: var(--shadow-sm) }
+.now, .next { background: var(--white); border: 1px solid var(--divider); border-radius: 10px; padding: clamp(12px, 2vh, 26px); box-shadow: var(--shadow-sm) }
 .now { text-align: center; position: relative }
 .gearwrap { position: absolute; top: 14px; right: 14px; z-index: 30; text-align: left }
 .gear { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--divider); background: var(--white); font-size: 18px; color: var(--text-muted); cursor: pointer; transition: background var(--dur-fast) ease, color var(--dur-fast) ease, transform .25s var(--ease-out) }
 .gear:hover { background: var(--cream-deep); color: var(--text) }
 .gear.on { background: var(--accent-soft); color: var(--accent-dark); border-color: transparent; transform: rotate(60deg) }
-.pop { position: absolute; top: calc(100% + 10px); right: 0; width: 300px; max-width: calc(100vw - 48px); background: var(--white); border: 1px solid var(--divider); border-radius: 18px; padding: 18px; box-shadow: var(--shadow-lg); transform-origin: top right }
+.pop { position: absolute; top: calc(100% + 10px); right: 0; width: 300px; max-width: calc(100vw - 48px); background: var(--white); border: 1px solid var(--divider); border-radius: 10px; padding: 18px; box-shadow: var(--shadow-lg); transform-origin: top right }
 .pop::before { content: ''; position: absolute; top: -7px; right: 15px; width: 12px; height: 12px; background: var(--white); border-left: 1px solid var(--divider); border-top: 1px solid var(--divider); transform: rotate(45deg) }
 .pop-enter-active, .pop-leave-active { transition: opacity .16s ease, transform .18s var(--ease-out) }
 .pop-enter-from, .pop-leave-to { opacity: 0; transform: translateY(-6px) scale(.96) }

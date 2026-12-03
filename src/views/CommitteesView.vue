@@ -146,7 +146,7 @@ onBeforeUnmount(() => clearInterval(timer))
 
 <style scoped>
 .cm-grid { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px }
-.cm-card { display: flex; justify-content: space-between; align-items: center; gap: 12px; height: 100%; text-decoration: none; border-radius: 18px; overflow-wrap: anywhere; transition: transform var(--dur-fast) var(--ease-out), border-color var(--dur-fast) ease }
+.cm-card { display: flex; justify-content: space-between; align-items: center; gap: 12px; height: 100%; text-decoration: none; border-radius: 10px; overflow-wrap: anywhere; transition: transform var(--dur-fast) var(--ease-out), border-color var(--dur-fast) ease }
 .cm-card:hover { transform: translateY(-3px); border-color: var(--accent) }
 .cm-card svg { flex: none; color: var(--text-tertiary) }
 .cm-card span { display: grid; gap: 2px; min-width: 0 }

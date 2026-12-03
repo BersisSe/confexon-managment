@@ -63,7 +63,7 @@ onMounted(load)
 <style scoped>
 .rf { display: grid; gap: 10px; justify-items: start; margin-bottom: 18px }
 ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; width: 100% }
-li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; background: var(--white); border: 1px solid var(--divider); border-radius: 12px; overflow-wrap: anywhere }
+li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; background: var(--white); border: 1px solid var(--divider); border-radius: 8px; overflow-wrap: anywhere }
 .up { display: inline-flex; align-items: center; gap: 8px; cursor: pointer }
 .up input { position: absolute; width: 1px; height: 1px; opacity: 0 }
 .up:focus-within { outline: 2px solid var(--accent) }

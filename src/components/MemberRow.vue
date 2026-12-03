@@ -48,7 +48,7 @@ const role = computed(() => (te(`team.roles.${props.member.position}`) ? t(`team
 </template>
 
 <style scoped>
-.mrow { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 12px; background: var(--white); border: 1px solid var(--divider); list-style: none }
+.mrow { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 8px; background: var(--white); border: 1px solid var(--divider); list-style: none }
 .mrow.stacked { display: grid; grid-template-columns: 36px minmax(0, 1fr) 32px; row-gap: 8px; align-items: center }
 .mrow.stacked .rm { grid-column: 3; grid-row: 1 }
 .mrow.stacked select { grid-column: 2 / 4; grid-row: 2; max-width: none; width: 100% }
@@ -57,7 +57,7 @@ const role = computed(() => (te(`team.roles.${props.member.position}`) ? t(`team
 .who strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .who small { display: flex; gap: 4px; font-size: 12px }
 .role { font-weight: 700; color: var(--accent-dark) }
-select { min-height: 36px; max-width: 170px; border: 1px solid var(--divider); border-radius: 10px; padding: 0 8px; font: inherit; font-size: 13px; background: var(--white) }
+select { min-height: 36px; max-width: 170px; border: 1px solid var(--divider); border-radius: 6px; padding: 0 8px; font: inherit; font-size: 13px; background: var(--white) }
 .rm { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 8px; background: none; color: var(--text-tertiary); cursor: pointer }
 .rm:hover { background: var(--danger-soft); color: var(--danger) }
 @media (max-width: 560px) { select { max-width: 110px } }

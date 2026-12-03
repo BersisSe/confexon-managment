@@ -73,19 +73,19 @@ function enter() {
 <style scoped>
 .sa { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(260px, 1fr); gap: 18px; align-items: start }
 @media (max-width: 820px) { .sa { grid-template-columns: 1fr } }
-.sa-card { display: grid; gap: 12px; min-width: 0; padding: 18px; border-radius: 22px; background: var(--white); border: 1px solid var(--divider); box-shadow: var(--shadow-sm) }
+.sa-card { display: grid; gap: 12px; min-width: 0; padding: 18px; border-radius: 10px; background: var(--white); border: 1px solid var(--divider); box-shadow: var(--shadow-sm) }
 .sa-card h3 { display: flex; align-items: center; gap: 10px; margin: 0 }
 .sa-count { display: grid; place-items: center; min-width: 26px; height: 26px; padding: 0 8px; border-radius: 999px; background: var(--accent); color: #fff; font-family: var(--font-body); font-size: 13px }
 .sa-search { position: relative; display: grid; align-items: center }
 .sa-search svg { position: absolute; left: 14px; color: var(--text-tertiary); pointer-events: none }
 .sa-search input { width: 100%; padding-left: 42px; border-radius: 999px }
 .sa-grid { list-style: none; margin: 0; padding: 2px; display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; max-height: 52vh; overflow: auto }
-.sa-grid button { display: grid; justify-items: center; align-content: center; gap: 6px; width: 100%; height: 100%; min-height: 92px; padding: 10px 6px; border-radius: 16px; border: 2px solid var(--divider); background: var(--white); color: var(--text); font: inherit; font-size: 13px; font-weight: 700; line-height: 1.2; text-align: center; overflow-wrap: anywhere; cursor: pointer }
+.sa-grid button { display: grid; justify-items: center; align-content: center; gap: 6px; width: 100%; height: 100%; min-height: 92px; padding: 10px 6px; border-radius: 8px; border: 2px solid var(--divider); background: var(--white); color: var(--text); font: inherit; font-size: 13px; font-weight: 700; line-height: 1.2; text-align: center; overflow-wrap: anywhere; cursor: pointer }
 .sa-grid button:hover { border-color: var(--accent); background: var(--accent-soft) }
 .sa-grid button.in { border-color: var(--success-text); background: var(--success-soft) }
 .sa-grid button.in:hover { border-color: var(--danger); background: var(--danger-soft) }
 .sa-grid .flag { width: 52px; height: 35px; object-fit: cover; margin: 0 }
-.sa-empty { margin: 0; padding: 22px; text-align: center; border: 1px dashed var(--divider); border-radius: 14px; color: var(--text-tertiary) }
+.sa-empty { margin: 0; padding: 22px; text-align: center; border: 1px dashed var(--divider); border-radius: 8px; color: var(--text-tertiary) }
 .sa-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 52vh; overflow: auto }
 .sa-list li { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 999px; background: var(--cream) }
 .sa-no { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--cream-deep); font-size: 13px; font-weight: 700 }

@@ -135,7 +135,7 @@ function drag(e: PointerEvent) {
 </template>
 
 <style scoped>
-.rtr { position: fixed; z-index: 60; right: 16px; bottom: 84px; width: min(340px, calc(100vw - 32px)); max-height: calc(100vh - 100px); overflow: auto; background: var(--white); border: 1px solid var(--divider); border-radius: 20px; box-shadow: var(--shadow-lg); animation: rtr-in .18s var(--ease-out) }
+.rtr { position: fixed; z-index: 60; right: 16px; bottom: 84px; width: min(340px, calc(100vw - 32px)); max-height: calc(100vh - 100px); overflow: auto; background: var(--white); border: 1px solid var(--divider); border-radius: 10px; box-shadow: var(--shadow-lg); animation: rtr-in .18s var(--ease-out) }
 @keyframes rtr-in { from { opacity: 0; translate: 0 10px; scale: .97 } }
 @media (prefers-reduced-motion: reduce) { .rtr { animation: none } }
 header { display: flex; align-items: center; gap: 8px; padding: 10px 10px 10px 14px; background: var(--accent-soft); color: var(--accent-dark); cursor: move; touch-action: none; user-select: none }
@@ -143,17 +143,17 @@ header strong { flex: 1; font-family: var(--font-display); font-size: 1.05rem }
 header button, .chosen button { display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer }
 header button:hover, .chosen button:hover { background: var(--cream-deep) }
 form { display: grid; gap: 8px; padding: 14px; max-width: none }
-.search { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0 12px; border: 1px solid var(--divider); border-radius: 12px; color: var(--text-tertiary) }
+.search { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0 12px; border: 1px solid var(--divider); border-radius: 8px; color: var(--text-tertiary) }
 .search:focus-within { border-color: var(--accent) }
 .search input { flex: 1; min-width: 0; margin: 0; padding: 11px 0; border: 0; background: none; box-shadow: none }
-.chosen { display: flex; align-items: center; gap: 8px; padding: 7px 8px 7px 12px; border: 1px solid var(--accent); border-radius: 12px }
+.chosen { display: flex; align-items: center; gap: 8px; padding: 7px 8px 7px 12px; border: 1px solid var(--accent); border-radius: 8px }
 .chosen strong { flex: 1; overflow-wrap: anywhere }
 ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px }
-li button { width: 100%; text-align: left; padding: 7px 12px; border: 0; border-radius: 10px; background: none; color: var(--text); font: inherit; font-weight: 600; cursor: pointer }
+li button { width: 100%; text-align: left; padding: 7px 12px; border: 0; border-radius: 6px; background: none; color: var(--text); font: inherit; font-weight: 600; cursor: pointer }
 li button:hover, li button.active { background: var(--cream-deep) }
 .lbl { margin-top: 4px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-tertiary) }
-.seg { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--cream-deep) }
-.seg button { flex: 1; min-height: 36px; padding: 4px 6px; border: 0; border-radius: 10px; background: none; color: var(--text-muted); font: inherit; font-size: 14px; font-weight: 700; line-height: 1.2; cursor: pointer }
+.seg { display: flex; gap: 4px; padding: 4px; border-radius: 8px; background: var(--cream-deep) }
+.seg button { flex: 1; min-height: 36px; padding: 4px 6px; border: 0; border-radius: 6px; background: none; color: var(--text-muted); font: inherit; font-size: 14px; font-weight: 700; line-height: 1.2; cursor: pointer }
 .seg button.on { background: var(--accent); color: #fff; box-shadow: var(--shadow-sm) }
 p { margin: 0; font-size: 13px; color: var(--text-muted) }
 .grant { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; margin-top: 4px; border: 0; border-radius: 999px; background: var(--accent); color: #fff; font: inherit; font-weight: 700; cursor: pointer }

@@ -47,14 +47,8 @@ async function submit() {
 <template>
   <section class="login">
     <div class="intro">
-      <span class="pill">{{ t('login.badge') }}</span>
       <h1>{{ t('login.headline') }}</h1>
       <p class="muted">{{ t('login.lead') }}</p>
-      <ul class="points">
-        <li>{{ t('login.p1') }}</li>
-        <li>{{ t('login.p2') }}</li>
-        <li>{{ t('login.p3') }}</li>
-      </ul>
     </div>
 
     <form class="panel" @submit.prevent="submit">
@@ -74,14 +68,10 @@ async function submit() {
 </template>
 
 <style scoped>
-.login { display: grid; grid-template-columns: 1.1fr 1fr; gap: 56px; align-items: center; padding: 6vh 0 10vh }
-.pill { display: inline-block; padding: 6px 14px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-dark); font-weight: 700; font-size: 14px }
-.intro h1 { font-size: clamp(2.2rem, 5vw, 3.6rem); line-height: 1.05; margin: 18px 0 14px }
+.login { display: grid; grid-template-columns: 1fr 380px; gap: 64px; align-items: center; padding: 6vh 0 10vh }
+.intro h1 { font-size: clamp(2.2rem, 5vw, 3.6rem); line-height: 1.05; margin: 0 0 14px }
 .intro .muted { font-size: 18px; max-width: 46ch }
-.points { list-style: none; padding: 0; margin: 28px 0 0; display: grid; gap: 12px }
-.points li { padding-left: 30px; position: relative; font-weight: 600 }
-.points li::before { content: ''; position: absolute; left: 0; top: 4px; width: 18px; height: 18px; border-radius: 50%; background: var(--accent) }
-.panel { background: var(--surface-glass); backdrop-filter: blur(14px); border: 1px solid var(--divider); border-radius: 22px; padding: 32px; box-shadow: var(--shadow-lg); max-width: none }
+.panel { background: var(--surface-glass); border: 1px solid var(--divider); border-radius: 10px; padding: 32px; box-shadow: var(--shadow-lg); max-width: none }
 .google { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; border: 1px solid var(--divider); background: var(--white); border-radius: var(--radius); font: inherit; font-weight: 700; cursor: pointer; transition: box-shadow var(--dur-fast) ease }
 .google:hover { box-shadow: var(--shadow-md) }
 .or { display: flex; align-items: center; gap: 12px; color: var(--text-tertiary); font-size: 14px }

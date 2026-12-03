@@ -209,16 +209,16 @@ const stats = computed(() => ({
 </template>
 
 <style scoped>
-.mode { margin: 0; padding: 6px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; background: var(--danger-soft); color: var(--danger) }
+.mode { margin: 0; padding: 6px 12px; border-radius: 6px; font-size: 13px; font-weight: 700; background: var(--danger-soft); color: var(--danger) }
 .mode.off { background: var(--success-soft); color: var(--success-text) }
 .pagehead { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap }
 .pagehead p { margin: 0 }
-.filters { display: flex; padding: 3px; gap: 2px; background: var(--cream-deep); border-radius: 12px }
+.filters { display: flex; padding: 3px; gap: 2px; background: var(--cream-deep); border-radius: 8px }
 .filters button { border: 0; background: none; padding: 6px 14px; border-radius: 9px; font: inherit; font-size: 13px; font-weight: 700; color: var(--text-muted); cursor: pointer }
 .filters button.on { background: var(--white); color: var(--text); box-shadow: var(--shadow-sm) }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 20px 0 6px }
-.stat { background: var(--white); border: 1px solid var(--divider); border-radius: 16px; padding: 14px 16px; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 12px; align-items: center; box-shadow: var(--shadow-sm) }
-.stat .ic { grid-row: 1 / 3; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: var(--cream-deep); color: var(--text-muted) }
+.stat { background: var(--white); border: 1px solid var(--divider); border-radius: 8px; padding: 14px 16px; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 12px; align-items: center; box-shadow: var(--shadow-sm) }
+.stat .ic { grid-row: 1 / 3; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 8px; background: var(--cream-deep); color: var(--text-muted) }
 .stat .ic.live { background: var(--success-soft); color: var(--success-text) }
 .stat b { font-family: var(--font-display); font-size: 26px; line-height: 1.1 }
 .stat small { font-size: 15px; color: var(--text-tertiary) }
@@ -230,7 +230,7 @@ const stats = computed(() => ({
 .empty p { margin: 0 }
 .evt { margin: 28px 0 12px; font-size: 1.15rem }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; align-items: start }
-.cm { text-decoration: none; display: flex; flex-direction: column; gap: 12px; padding: 18px; background: var(--white); border: 1px solid var(--divider); border-radius: 18px; box-shadow: var(--shadow-sm); transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out), border-color var(--dur-fast) ease }
+.cm { text-decoration: none; display: flex; flex-direction: column; gap: 12px; padding: 18px; background: var(--white); border: 1px solid var(--divider); border-radius: 10px; box-shadow: var(--shadow-sm); transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out), border-color var(--dur-fast) ease }
 .cm:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); border-color: var(--accent) }
 .cm:hover .go { color: var(--accent); transform: translate(2px, -2px) }
 .cm.idle { background: var(--cream); box-shadow: none }
@@ -252,7 +252,7 @@ const stats = computed(() => ({
 .q.majority { color: var(--success-text) }
 .q.third { color: var(--warn-text) }
 .q.none { color: var(--danger) }
-.spk { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--accent-soft); border-radius: 12px }
+.spk { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--accent-soft); border-radius: 8px }
 .spk .mic { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--white); color: var(--accent-dark) }
 .spk .nm { flex: 1; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .spk b { font-family: var(--font-display); font-variant-numeric: tabular-nums; font-size: 1.3rem }

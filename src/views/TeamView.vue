@@ -166,7 +166,7 @@ async function remove(s: Staff) {
 .back { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); text-decoration: none; margin-top: 4px }
 .pagehead { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap }
 .pagehead p { margin: 0 }
-.toast { position: sticky; top: 84px; z-index: 12; display: flex; align-items: center; gap: 8px; width: fit-content; margin: 10px 0; padding: 10px 16px; border-radius: 12px; background: var(--success-soft); color: var(--success-text); border: 1px solid var(--success-line); font-weight: 600; box-shadow: var(--shadow-md) }
+.toast { position: sticky; top: 84px; z-index: 12; display: flex; align-items: center; gap: 8px; width: fit-content; margin: 10px 0; padding: 10px 16px; border-radius: 8px; background: var(--success-soft); color: var(--success-text); border: 1px solid var(--success-line); font-weight: 600; box-shadow: var(--shadow-md) }
 .toast.bad { background: var(--danger-soft); color: var(--danger); border-color: var(--danger-line) }
 .toast-enter-active, .toast-leave-active { transition: opacity .2s ease, transform .2s var(--ease-out) }
 .toast-enter-from, .toast-leave-to { opacity: 0; transform: translateY(-8px) }
@@ -174,9 +174,9 @@ async function remove(s: Staff) {
 .skel i { height: 140px; border-radius: var(--radius); background: linear-gradient(90deg, var(--cream-deep), var(--cream), var(--cream-deep)); background-size: 200% 100%; animation: sh 1.4s infinite }
 @keyframes sh { to { background-position: -200% 0 } }
 .empty { display: grid; place-items: center; gap: 8px; padding: 48px 16px; color: var(--text-tertiary); text-align: center }
-.empty.small { padding: 24px 16px; background: var(--cream); border-radius: 12px; margin-top: 14px }
+.empty.small { padding: 24px 16px; background: var(--cream); border-radius: 8px; margin-top: 14px }
 .empty p { margin: 0 }
-.evcard { margin-top: 22px; background: var(--white); border: 1px solid var(--divider); border-radius: 20px; padding: 22px; box-shadow: var(--shadow-sm) }
+.evcard { margin-top: 22px; background: var(--white); border: 1px solid var(--divider); border-radius: 10px; padding: 22px; box-shadow: var(--shadow-sm) }
 .evhead { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: flex-start }
 .evtitle h2 { margin: 0 0 6px; font-size: 1.4rem }
 .facts { display: flex; gap: 14px; flex-wrap: wrap; color: var(--text-muted); font-size: 13px; font-weight: 600 }
@@ -186,7 +186,7 @@ async function remove(s: Staff) {
 .spin { animation: spin 1s linear infinite }
 @keyframes spin { to { transform: rotate(360deg) } }
 .sec { margin: 26px 0 10px; font-size: .8rem; text-transform: uppercase; letter-spacing: .07em; color: var(--text-tertiary) }
-.block { margin-top: 18px; padding: 16px; border-radius: 14px }
+.block { margin-top: 18px; padding: 16px; border-radius: 8px }
 .block.warn { background: var(--warn-soft); border: 1px solid var(--warn-line) }
 .block h3 { margin: 0; font-size: 1rem; display: flex; align-items: center; gap: 8px }
 .block .small { margin: 2px 0 10px }
@@ -194,7 +194,7 @@ async function remove(s: Staff) {
 .rows { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px }
 .rows.two { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)) }
 .boards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px }
-.board { min-width: 0; background: var(--cream); border-radius: 14px; padding: 14px; display: grid; gap: 10px; align-content: start }
+.board { min-width: 0; background: var(--cream); border-radius: 8px; padding: 14px; display: grid; gap: 10px; align-content: start }
 .board header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px }
 .none { margin: 0; padding: 8px 2px }
 .small { font-size: 13px }

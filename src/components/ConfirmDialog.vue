@@ -35,7 +35,7 @@ watch(question, async (q) => {
 </template>
 
 <style scoped>
-.cf { width: min(420px, calc(100% - 32px)); padding: 0; border: 1px solid var(--divider); border-radius: 24px; background: var(--white); color: var(--text); box-shadow: var(--shadow-lg) }
+.cf { width: min(420px, calc(100% - 32px)); padding: 0; border: 1px solid var(--divider); border-radius: 10px; background: var(--white); color: var(--text); box-shadow: var(--shadow-lg) }
 .cf[open] { animation: cf-in .2s var(--ease-out) }
 .cf::backdrop { background: rgb(0 0 0 / .55); backdrop-filter: blur(3px) }
 .cf-box { display: grid; justify-items: center; gap: 12px; padding: 28px 24px 22px; text-align: center }

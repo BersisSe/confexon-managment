@@ -226,13 +226,13 @@ function end() {
 .head.up .pill b { color: var(--danger) }
 .mini { display: flex; gap: 4px }
 .mini button { width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--cream-deep); cursor: pointer; font-size: 14px }
-.mini button { width: auto; min-width: 36px; padding: 0 10px; border-radius: 18px; font-weight: 700 }
-.dlg { border: 0; border-radius: 20px; padding: 0; box-shadow: var(--shadow-lg); width: min(380px, calc(100% - 32px)) }
+.mini button { width: auto; min-width: 36px; padding: 0 10px; border-radius: 10px; font-weight: 700 }
+.dlg { border: 0; border-radius: 10px; padding: 0; box-shadow: var(--shadow-lg); width: min(380px, calc(100% - 32px)) }
 .dlg::backdrop { background: rgb(28 25 23 / .45) }
 .dlgbox { padding: 24px; display: grid; gap: 14px; max-width: none }
 .dlgbox h2 { margin: 0 }
 .qk { display: flex; gap: 8px }
-.qk button { flex: 1; height: 40px; border-radius: 10px; border: 1px solid var(--divider); background: var(--white); font: inherit; font-weight: 700; cursor: pointer }
+.qk button { flex: 1; height: 40px; border-radius: 6px; border: 1px solid var(--divider); background: var(--white); font: inherit; font-weight: 700; cursor: pointer }
 .qk button.on { background: var(--accent); color: #fff; border-color: var(--accent) }
 .dact { display: flex; justify-content: flex-end; gap: 8px }
 </style>

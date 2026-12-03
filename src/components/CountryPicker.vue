@@ -55,10 +55,10 @@ function enter() {
 .cp-search svg { position: absolute; left: 14px; color: var(--text-tertiary); pointer-events: none }
 .cp-search input { width: 100%; padding-left: 42px; border-radius: 999px }
 .cp-grid { list-style: none; margin: 0; padding: 2px; display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; max-height: 264px; overflow: auto }
-.cp-grid button { display: grid; justify-items: center; align-content: center; gap: 4px; width: 100%; height: 100%; min-height: 80px; padding: 8px 6px; border-radius: 14px; border: 2px solid var(--divider); background: var(--white); color: var(--text); font: inherit; font-size: 13px; font-weight: 700; line-height: 1.2; text-align: center; overflow-wrap: anywhere; cursor: pointer }
+.cp-grid button { display: grid; justify-items: center; align-content: center; gap: 4px; width: 100%; height: 100%; min-height: 80px; padding: 8px 6px; border-radius: 8px; border: 2px solid var(--divider); background: var(--white); color: var(--text); font: inherit; font-size: 13px; font-weight: 700; line-height: 1.2; text-align: center; overflow-wrap: anywhere; cursor: pointer }
 .cp-grid button:hover { background: var(--cream-deep) }
 .cp-grid .flag { width: 44px; height: 30px; object-fit: cover; margin: 0 }
-.cp-picked { display: grid; justify-items: center; gap: 8px; padding: 20px; border-radius: 18px; border: 2px solid var(--accent); background: var(--accent-soft); text-align: center }
+.cp-picked { display: grid; justify-items: center; gap: 8px; padding: 20px; border-radius: 10px; border: 2px solid var(--accent); background: var(--accent-soft); text-align: center }
 .cp-picked .flag { width: 120px; height: 80px; object-fit: cover; margin: 0 }
 .cp-picked strong { font-family: var(--font-display); font-size: 1.8rem; line-height: 1.15; overflow-wrap: anywhere }
 .cp-none { margin: 0; padding: 18px; text-align: center; color: var(--text-tertiary) }

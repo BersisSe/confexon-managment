@@ -68,5 +68,5 @@ onBeforeUnmount(() => channel && supabase.removeChannel(channel))
 
 <style scoped>
 .rapp { max-width: 820px; margin: 0 auto; padding-bottom: 20vh }
-select { min-height: 44px; max-width: 100%; margin-bottom: 14px; border: 1px solid var(--divider); border-radius: 10px; padding: 0 10px; font: inherit; color: inherit; background: var(--white) }
+select { min-height: 44px; max-width: 100%; margin-bottom: 14px; border: 1px solid var(--divider); border-radius: 6px; padding: 0 10px; font: inherit; color: inherit; background: var(--white) }
 </style>

@@ -71,6 +71,6 @@ h2 { margin: 0; max-width: 80vw; text-align: center; font-family: var(--font-dis
 .yes .vr-bar i { background: #4c9a63 }
 .no .vr-bar i { background: #c4483a }
 .vr-n { font-variant-numeric: tabular-nums; text-align: right }
-.vr-stamp { margin-top: 10px; padding: 6px 34px; border: 6px solid #6fc487; border-radius: 16px; color: #6fc487; rotate: -6deg; font-family: var(--font-display); font-size: clamp(2.4rem, 7vw, 5.5rem); text-transform: uppercase }
+.vr-stamp { margin-top: 10px; padding: 6px 34px; border: 6px solid #6fc487; border-radius: 8px; color: #6fc487; rotate: -6deg; font-family: var(--font-display); font-size: clamp(2.4rem, 7vw, 5.5rem); text-transform: uppercase }
 .vr-stamp.failed { border-color: #f0776a; color: #f0776a }
 </style>

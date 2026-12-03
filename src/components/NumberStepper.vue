@@ -26,7 +26,7 @@ const set = (n: number) => emit('update:modelValue', Math.min(props.max, Math.ma
 </template>
 
 <style scoped>
-.ns { display: grid; gap: 12px; align-content: start; min-width: 0; padding: 16px; border-radius: 18px; background: var(--cream); border: 1px solid var(--divider) }
+.ns { display: grid; gap: 12px; align-content: start; min-width: 0; padding: 16px; border-radius: 10px; background: var(--cream); border: 1px solid var(--divider) }
 .ns-head { display: grid }
 .ns-head small { color: var(--text-tertiary) }
 .ns-unit { position: absolute; right: 68px; top: 50%; translate: 0 -50%; color: var(--text-tertiary); font-weight: 700; pointer-events: none }

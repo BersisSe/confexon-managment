@@ -218,10 +218,10 @@ const isOn = (x: (typeof tools)[number]) => tick.value >= 0 && editor.isActive(x
 
 <style scoped>
 .writer { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 10px }
-.toolbar { position: sticky; top: 84px; z-index: 4; display: flex; gap: 6px; flex-wrap: wrap; padding: 8px; margin-bottom: 8px; background: var(--white); border: 1px solid var(--divider); border-radius: 12px }
+.toolbar { position: sticky; top: 84px; z-index: 4; display: flex; gap: 6px; flex-wrap: wrap; padding: 8px; margin-bottom: 8px; background: var(--white); border: 1px solid var(--divider); border-radius: 8px }
 .ghost { font: inherit; font-size: 14px; color: inherit; background: var(--white); border: 1px solid var(--divider); border-radius: 8px; padding: 6px 12px; cursor: pointer }
 .ghost[aria-pressed='true'] { background: var(--accent-soft); border-color: var(--accent) }
-.page { background: var(--white); border: 1px solid var(--divider); border-radius: 14px }
+.page { background: var(--white); border: 1px solid var(--divider); border-radius: 8px }
 .page :deep(.doc) { min-height: 55vh; padding: 28px 32px; outline: none; line-height: 1.6; overflow-wrap: anywhere }
 .page :deep(.doc > *:first-child) { margin-top: 0 }
 .page :deep(.doc p) { margin: 0 0 .5em }
@@ -239,7 +239,7 @@ const isOn = (x: (typeof tools)[number]) => tick.value >= 0 && editor.isActive(x
 
 <style>
 /* Mounted on <body> by the suggestion plugin, so not scoped. */
-.mention-menu { z-index: 30; display: grid; min-width: 220px; padding: 4px; background: var(--white); border: 1px solid var(--divider); border-radius: 10px; box-shadow: var(--shadow-lg) }
+.mention-menu { z-index: 30; display: grid; min-width: 220px; padding: 4px; background: var(--white); border: 1px solid var(--divider); border-radius: 6px; box-shadow: var(--shadow-lg) }
 .mention-menu[hidden] { display: none }
 .mention-menu button { font: inherit; color: inherit; text-align: left; background: none; border: 0; border-radius: 8px; padding: 8px 10px; cursor: pointer }
 .mention-menu button[aria-selected='true'] { background: var(--accent-soft) }

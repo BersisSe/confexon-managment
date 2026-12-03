@@ -47,7 +47,7 @@ const anyHere = computed(() => props.delegates.some((d) => props.attendance[d.id
 .rc-head { display: flex; justify-content: space-between; align-items: center; gap: 12px }
 .rc-head h1 { margin: 0 }
 .rc-grid { list-style: none; padding: 0; margin: 14px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px }
-.rc-grid li { display: grid; gap: 12px; padding: 14px; border-radius: 18px; background: var(--white); border: 1px solid var(--divider); border-left: 4px solid var(--divider) }
+.rc-grid li { display: grid; gap: 12px; padding: 14px; border-radius: 10px; background: var(--white); border: 1px solid var(--divider); border-left: 4px solid var(--divider) }
 .rc-grid li.present { border-left-color: #3e7c4f }
 .rc-grid li.present_voting { border-left-color: var(--info) }
 .rc-grid li.absent { border-left-color: var(--danger) }
@@ -59,6 +59,6 @@ const anyHere = computed(() => props.delegates.some((d) => props.attendance[d.id
 .rc-seg .present.on { background: #3e7c4f; border-color: #3e7c4f; color: #fff }
 .rc-seg .present_voting.on { background: var(--info); border-color: var(--info); color: var(--on-strong) }
 .rc-seg .absent.on { background: var(--danger); border-color: var(--danger); color: var(--on-strong) }
-.rc-foot { position: sticky; bottom: 16px; display: flex; justify-content: flex-end; align-items: center; gap: 14px; width: fit-content; margin: 18px 0 0 auto; padding: 8px 8px 8px 18px; border-radius: 999px; background: var(--surface-glass); backdrop-filter: blur(14px); border: 1px solid var(--divider); box-shadow: var(--shadow-lg); font-weight: 600 }
+.rc-foot { position: sticky; bottom: 16px; display: flex; justify-content: flex-end; align-items: center; gap: 14px; width: fit-content; margin: 18px 0 0 auto; padding: 8px 8px 8px 18px; border-radius: 10px; background: var(--surface-glass); border: 1px solid var(--divider); box-shadow: var(--shadow-lg); font-weight: 600 }
 .rc-foot .btn { border-radius: 999px }
 </style>
