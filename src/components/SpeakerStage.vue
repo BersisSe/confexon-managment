@@ -72,7 +72,7 @@ onBeforeUnmount(() => clearTimeout(hitTimer))
 // Keyboard shortcuts. Only one stage is mounted at a time, so a document listener is safe.
 // Space always means play/pause (Enter still presses a focused button).
 function onShortcut(e: KeyboardEvent) {
-  if (e.ctrlKey || e.metaKey || e.altKey || props.settingsOpen || document.querySelector('[aria-modal="true"]')) return
+  if (e.ctrlKey || e.metaKey || e.altKey || props.settingsOpen || document.querySelector('[aria-modal="true"], .console [inert]')) return
   if ((e.target as HTMLElement).closest?.('input, textarea, select, [contenteditable], [data-rtr]')) return
   // "Previous" also works after the list ran out; everything else needs a speaker.
   if (e.code === 'KeyP' && props.canPrevious) {

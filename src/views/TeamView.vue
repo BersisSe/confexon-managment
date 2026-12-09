@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { AlertCircle, ArrowLeft, Building2, CheckCircle2, GraduationCap, Loader2, RefreshCw, Users } from 'lucide-vue-next'
+import { AlertCircle, ArrowLeft, Building2, CheckCircle2, GraduationCap, Users } from 'lucide-vue-next'
 import { ask } from '@/lib/confirm'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/stores/auth'
@@ -17,7 +17,6 @@ const committees = ref<Committee[]>([])
 const staff = ref<Staff[]>([])
 const delegateCount = ref<Record<string, number>>({})
 const loading = ref(true)
-const busy = ref('')
 const toast = ref<{ ok: boolean; text: string } | null>(null)
 let toastTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -40,23 +39,25 @@ async function load() {
   delegateCount.value = counts
   loading.value = false
 }
-onMounted(load)
+// Picks up committees and roles added in Confexon since the last visit.
+async function refresh() {
+  await load()
+  const ids = events.value.map((e) => e.event_id)
+  const results = await Promise.all(ids.flatMap((id) => [
+    supabase.rpc('cmd_sync_roster', { p_event: id }),
+    supabase.rpc('cmd_sync_staff', { p_event: id }),
+  ]))
+  const failed = results.find((r) => r.error)
+  if (failed?.error) say(false, failed.error.message)
+  await load()
+}
+onMounted(refresh)
 
 const cOf = (eid: string) => committees.value.filter((c) => c.event_id === eid)
 const sOf = (eid: string, kind: Staff['kind']) => staff.value.filter((s) => s.event_id === eid && s.kind === kind)
 const unassigned = (eid: string) => sOf(eid, 'academy').filter((s) => !s.committee_id)
 const inCommittee = (cid: string) => staff.value.filter((s) => s.kind === 'academy' && s.committee_id === cid)
 const delegatesIn = (eid: string) => cOf(eid).reduce((n, c) => n + (delegateCount.value[c.id] ?? 0), 0)
-
-async function sync(eventId: string) {
-  busy.value = eventId
-  const a = await supabase.rpc('cmd_sync_roster', { p_event: eventId })
-  const b = await supabase.rpc('cmd_sync_staff', { p_event: eventId })
-  const err = a.error ?? b.error
-  say(!err, err ? err.message : t('team.synced'))
-  await load()
-  busy.value = ''
-}
 
 async function assign(s: Staff, committeeId: string) {
   const before = s.committee_id
@@ -108,12 +109,6 @@ async function remove(s: Staff) {
             <span><Users :size="14" /> {{ t('team.nDelegates', { n: delegatesIn(ev.event_id) }) }}</span>
             <span><GraduationCap :size="14" /> {{ t('team.nStaff', { n: staff.filter((s) => s.event_id === ev.event_id).length }) }}</span>
           </div>
-        </div>
-        <div class="evacts">
-          <button class="btn small" :disabled="busy === ev.event_id" @click="sync(ev.event_id)">
-            <Loader2 v-if="busy === ev.event_id" :size="16" class="spin" /><RefreshCw v-else :size="16" />
-            {{ t('team.sync') }}
-          </button>
         </div>
       </header>
 
@@ -181,8 +176,6 @@ async function remove(s: Staff) {
 .evtitle h2 { margin: 0 0 6px; font-size: 1.4rem }
 .facts { display: flex; gap: 14px; flex-wrap: wrap; color: var(--text-muted); font-size: 13px; font-weight: 600 }
 .facts span { display: inline-flex; align-items: center; gap: 5px }
-.evacts { display: flex; gap: 8px; flex-wrap: wrap }
-.evacts .btn { gap: 6px }
 .spin { animation: spin 1s linear infinite }
 @keyframes spin { to { transform: rotate(360deg) } }
 .sec { margin: 26px 0 10px; font-size: .8rem; text-transform: uppercase; letter-spacing: .07em; color: var(--text-tertiary) }

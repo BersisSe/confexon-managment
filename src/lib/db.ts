@@ -3,6 +3,8 @@
 // Every write is applied to local state immediately (optimistic), then sent.
 // If the network is down the write goes to a persistent outbox and is replayed
 // in order once the connection returns, so the chair is never blocked.
+// A write is only given up when the server refuses it for good, and even then it
+// is kept in a separate list and the chair is told.
 import { ref } from 'vue'
 import { supabase } from './supabase'
 
@@ -16,10 +18,14 @@ export interface Op {
 }
 
 const KEY = 'cmd-outbox-v1'
+const REJECTED_KEY = 'cmd-rejected-v1'
+// Answers that will not change on a retry. Anything else (no network, expired
+// login, timeout, rate limit, server error) stays in the outbox.
+const PERMANENT = new Set([400, 403, 404, 409, 422])
 const UUID_TABLES = new Set(['cmd_speakers', 'cmd_motions', 'cmd_votes', 'cmd_sessions'])
 
-function load(): Op[] {
-  try { return JSON.parse(localStorage.getItem(KEY) ?? '[]') } catch { return [] }
+function load(key = KEY): Op[] {
+  try { return JSON.parse(localStorage.getItem(key) ?? '[]') } catch { return [] }
 }
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(pending.value)) } catch { /* storage unavailable */ }
@@ -28,9 +34,23 @@ function save() {
 export const pending = ref<Op[]>(load())
 export const online = ref(typeof navigator === 'undefined' ? true : navigator.onLine)
 export const syncing = ref(false)
+export const rejected = ref<Op[]>(load(REJECTED_KEY))
+
+function reject(op: Op, message: string) {
+  console.warn('Server rejected a write', op.table, op.kind, message)
+  rejected.value = [...rejected.value, op].slice(-100)
+  try { localStorage.setItem(REJECTED_KEY, JSON.stringify(rejected.value)) } catch { /* storage unavailable */ }
+}
+export function dismissRejected() {
+  rejected.value = []
+  try { localStorage.removeItem(REJECTED_KEY) } catch { /* storage unavailable */ }
+}
 
 // Lets readers tell that their snapshot may be older than a write of ours.
 export const writes = { count: 0, inFlight: 0 }
+
+// Set by the demo console: changes stay on screen and are never sent or stored.
+export const demo = { on: false }
 
 type Listener = (op: Op) => void
 const listeners = new Set<Listener>()
@@ -40,13 +60,7 @@ export function onLocal(fn: Listener) {
 }
 const emitLocal = (op: Op) => listeners.forEach((fn) => fn(op))
 
-function isNetworkError(e: { message?: string; code?: string } | null) {
-  if (!e) return false
-  const m = (e.message ?? '').toLowerCase()
-  return m.includes('failed to fetch') || m.includes('networkerror') || m.includes('network request failed') || m.includes('load failed') || m === ''
-}
-
-async function exec(op: Op) {
+async function send(op: Op) {
   const t = supabase.from(op.table)
   let q
   if (op.kind === 'insert') q = t.insert(op.payload as never)
@@ -55,7 +69,19 @@ async function exec(op: Op) {
     q = op.kind === 'update' ? t.update(op.payload as never) : t.delete()
     for (const [k, v] of Object.entries(op.match ?? {})) q = q.eq(k, v as never)
   }
-  return (await q).error
+  const { error, status } = await q
+  return error ? { message: error.message, status } : null
+}
+
+async function exec(op: Op) {
+  try {
+    // Signed out, an update or delete matches no rows and still reports success.
+    const { data } = await supabase.auth.getSession()
+    if (!data.session) return { message: 'no session', status: 401 }
+    return await send(op)
+  } catch (e) {
+    return { message: String(e), status: 0 }
+  }
 }
 
 function enqueue(op: Op) {
@@ -69,9 +95,9 @@ export async function flush() {
   try {
     while (pending.value.length) {
       const op = pending.value[0]!
-      const error = await exec(op).catch((e) => ({ message: String(e) }))
-      if (isNetworkError(error)) break
-      if (error) console.warn('Dropped outbox op', op.table, op.kind, error.message)
+      const error = await exec(op)
+      if (error && !PERMANENT.has(error.status)) break
+      if (error) reject(op, error.message)
       pending.value = pending.value.slice(1)
       save()
     }
@@ -84,17 +110,19 @@ async function run(op: Omit<Op, 'opId'>) {
   const full: Op = { ...op, opId: crypto.randomUUID() }
   writes.count++
   emitLocal(full)
+  if (demo.on) return { error: null, queued: false }
   if (pending.value.length || !online.value) {
     enqueue(full)
     return { error: null, queued: true }
   }
   writes.inFlight++
-  const error = await exec(full).catch((e) => ({ message: String(e) }))
+  const error = await exec(full)
   writes.inFlight--
-  if (isNetworkError(error)) {
+  if (error && !PERMANENT.has(error.status)) {
     enqueue(full)
     return { error: null, queued: true }
   }
+  if (error) reject(full, error.message)
   return { error: error ? new Error(error.message) : null, queued: false }
 }
 

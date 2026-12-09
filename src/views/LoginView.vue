@@ -63,6 +63,7 @@ async function submit() {
       <div ref="widgetEl" />
       <p v-if="error" class="err" role="alert">{{ error }}</p>
       <button class="btn" :disabled="busy">{{ t('login.submit') }}</button>
+      <RouterLink :to="{ name: 'demo' }" class="demo">{{ t('demo.try') }}</RouterLink>
     </form>
   </section>
 </template>
@@ -78,6 +79,7 @@ async function submit() {
 .or::before, .or::after { content: ''; flex: 1; height: 1px; background: var(--divider) }
 .panel h2 { margin: 0 0 4px; font-size: 1.5rem }
 .panel .btn { width: 100% }
+.demo { text-align: center; font-weight: 700 }
 input:focus { outline: none; border-color: var(--accent); box-shadow: var(--ring) }
 @media (max-width: 820px) { .login { grid-template-columns: 1fr; gap: 32px } }
 </style>

@@ -6,7 +6,7 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/stores/auth'
-import { db, flush, onLocal, online, pending, syncing, writes, type Op } from '@/lib/db'
+import { db, demo, flush, dismissRejected, onLocal, online, pending, rejected, syncing, writes, type Op } from '@/lib/db'
 import { canUndo, clearUndo, lastLabel, pushUndo, undoLast } from '@/lib/undo'
 import { soundOn, toggleSound } from '@/lib/alerts'
 import * as ops from '@/lib/speakerOps'
@@ -24,6 +24,7 @@ import OpeningSpeech from '@/components/OpeningSpeech.vue'
 import SpeakerAdd from '@/components/SpeakerAdd.vue'
 import SpeakerStage from '@/components/SpeakerStage.vue'
 import { confetti } from '@/lib/confetti'
+import PracticeSetup from '@/components/PracticeSetup.vue'
 import type { Ballot, Delegate, Motion, Speaker, Status, Vote } from '@/lib/types'
 
 interface Sess { id: string; title: string; agenda: string | null; speaker_seconds: number; status: string; official?: boolean }
@@ -31,7 +32,9 @@ interface Sess { id: string; title: string; agenda: string | null; speaker_secon
 const { t } = useI18n()
 const route = useRoute()
 const auth = useAuth()
-const committeeId = route.params.id as string
+const isDemo = route.name === 'demo'
+demo.on = isDemo
+const committeeId = isDemo ? 'demo' : (route.params.id as string)
 
 const committeeName = ref('')
 const delegates = ref<Delegate[]>([])
@@ -231,7 +234,7 @@ function subscribe() {
 
 async function refreshAll() {
   const sid = session.value?.id
-  if (!sid) return
+  if (!sid || isDemo) return
   const seen = writes.count
   const [a, s, m, v, sess, b, flow] = await Promise.all([
     supabase.from('cmd_attendance').select('delegate_id, status').eq('session_id', sid),
@@ -269,6 +272,7 @@ function reload() {
 
 // Reconcile with the server once the outbox has drained or the socket is back.
 watch(() => pending.value.length, (n, o) => { if (o > 0 && n === 0) refreshAll() })
+watch(() => rejected.value.length, (n, o) => { if (n > o) reload() })
 watch(rt, (s, o) => { if (s === 'SUBSCRIBED' && o) { flush(); refreshAll() } })
 
 const ylClose = ref<HTMLButtonElement | null>(null)
@@ -388,6 +392,10 @@ onMounted(async () => {
     if (speakers.value.some((x) => x.running_since) || motions.value.some((x) => x.running_since)) now.value = Date.now()
   }, 100)
   offLocal = onLocal(applyLocal)
+  if (isDemo) {
+    loading.value = false
+    return
+  }
   const [c, d] = await Promise.all([
     supabase.from('cmd_committees').select('name').eq('id', committeeId).single(),
     supabase.from('cmd_delegates').select('id, display_name, country, source').eq('committee_id', committeeId).order('country'),
@@ -399,7 +407,17 @@ onMounted(async () => {
   preloadFlags(delegates.value.map((x) => x.country))
   loading.value = false
 })
+// A committee without an account: it lives only in this tab.
+function openPractice(setup: { name: string; topic: string; seats: string[] }) {
+  resetState()
+  committeeName.value = setup.name
+  allDelegates.value = delegates.value = setup.seats.map((country, i) => ({ id: `demo-${i}`, country, display_name: '' }))
+  preloadFlags(setup.seats)
+  session.value = { id: 'demo', title: setup.name, agenda: setup.topic || null, speaker_seconds: 90, status: 'open', official: true }
+  agendaDraft.value = setup.topic
+}
 onBeforeUnmount(() => {
+  if (isDemo) demo.on = false
   document.removeEventListener('fullscreenchange', onFull)
   document.removeEventListener('keydown', onKey)
   clearInterval(tick)
@@ -479,6 +497,8 @@ function resetState() {
 
 // Tells the management view whether organisers may walk in.
 const official = computed(() => session.value?.official !== false)
+// Unofficial: the floor is locked, so no clock may keep running on it.
+watch(official, (on) => { if (!on) pauseTimers() })
 function toggleOfficial() {
   const sid = session.value!.id
   const before = official.value
@@ -560,11 +580,12 @@ const goto = (x: string) => { if ((tabs as readonly string[]).includes(x)) tab.v
 <template>
   <section class="console">
     <div class="strip">
-      <RouterLink :to="{ name: 'roster', params: { id: committeeId } }" class="back" :aria-label="t('nav.back')"><ArrowLeft :size="20" /></RouterLink>
+      <RouterLink :to="isDemo ? { name: 'login' } : { name: 'roster', params: { id: committeeId } }" class="back" :aria-label="t('nav.back')"><ArrowLeft :size="20" /></RouterLink>
       <img src="/logo.png" alt="" width="26" height="26" />
       <strong class="cname">{{ committeeName }}</strong>
       <span class="grow" />
-      <span class="net" :class="netState" role="status">
+      <span v-if="isDemo" class="net" role="status">{{ t('demo.badge') }}</span>
+      <span v-else class="net" :class="netState" role="status">
         <i aria-hidden="true" />
         {{ t('net.' + netState, { n: pending.length }) }}
       </span>
@@ -573,11 +594,16 @@ const goto = (x: string) => { if ((tabs as readonly string[]).includes(x)) tab.v
       <button class="lang" :aria-pressed="full" @click="toggleFull">{{ full ? t('session.exitFull') : t('session.fullscreen') }}</button>
       <ThemeToggle />
     </div>
-    <p v-if="netState === 'offline'" class="offline" role="alert">{{ t('net.offlineHelp') }}</p>
+    <p v-if="!isDemo && netState === 'offline'" class="offline" role="alert">{{ t('net.offlineHelp') }}</p>
+    <p v-if="!isDemo && rejected.length" class="err" role="alert">
+      {{ t('net.rejected', { n: rejected.length }) }}
+      <button class="lang" @click="dismissRejected">{{ t('net.dismiss') }}</button>
+    </p>
     <LoadingScreen v-if="loading" :cards="12" />
     <p v-if="error" class="err" role="alert">{{ error }}</p>
 
-    <div v-if="!loading && !session" class="card start">
+    <PracticeSetup v-if="isDemo && !loading && !session" @start="openPractice" />
+    <div v-else-if="!loading && !session" class="card start">
       <h1>{{ committeeName }}</h1>
       <p v-if="endedElsewhere" role="status">{{ t('session.endedElsewhere') }}</p>
       <p class="muted">{{ t('session.noSession') }}</p>
@@ -643,10 +669,10 @@ const goto = (x: string) => { if ((tabs as readonly string[]).includes(x)) tab.v
         </div>
       </div>
       <OpeningSpeech
-        v-else-if="panel === 'opening'" :session-id="session.id" :delegates="delegates" :attendance="attendance"
+        v-else-if="panel === 'opening'" :class="{ locked: !official }" :inert="!official" :session-id="session.id" :delegates="delegates" :attendance="attendance"
         :speakers="speakers" :spoken-before="spokenBefore" :now="now" @finish="finishOpening" @back="panel = ''"
       />
-      <template v-else>
+      <div v-else :class="{ locked: !official }" :inert="!official">
       <div v-if="tab === 'gsl' && gslSetup" class="gs rise">
         <div class="gs-head">
           <h2>{{ t('session.addSpeakers') }}</h2>
@@ -751,12 +777,13 @@ const goto = (x: string) => { if ((tabs as readonly string[]).includes(x)) tab.v
       <button class="tb-handle" :class="{ away: menuShown }" tabindex="-1" :aria-label="t('session.showMenu')" @click="showMenu">
         <i v-if="attention" class="dot warn" />
       </button>
-    </template>
+      </div>
     </template>
   </section>
 </template>
 
 <style scoped>
+.locked { opacity: 0.45 }
 .console { padding-bottom: 112px }
 .strip { display: flex; align-items: center; gap: 10px; padding: 10px 0 }
 .strip .back { text-decoration: none; font-size: 22px; line-height: 1; padding: 4px 10px; border-radius: 6px; color: var(--text-muted) }

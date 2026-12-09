@@ -5,6 +5,8 @@ const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue') },
+    // Practice console with sample data; needs no account.
+    { path: '/demo', name: 'demo', component: () => import('@/views/SessionView.vue') },
     { path: '/', name: 'committees', component: () => import('@/views/CommitteesView.vue'), meta: { auth: true } },
     { path: '/management', name: 'management', component: () => import('@/views/ManagementView.vue'), meta: { auth: true } },
     { path: '/resolutions', name: 'resolutions', component: () => import('@/views/ResolutionsView.vue'), meta: { auth: true } },

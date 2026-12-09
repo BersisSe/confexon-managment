@@ -16,7 +16,7 @@ const live = useLive()
 const router = useRouter()
 const route = useRoute()
 // The chair console is projected on a board: no global navbar, full width.
-const board = computed(() => route.name === 'session')
+const board = computed(() => route.name === 'session' || route.name === 'demo')
 
 async function logout() {
   await auth.signOut()
@@ -66,7 +66,7 @@ async function logout() {
         </button>
       </div>
     </header>
-    <RouterView />
+    <RouterView v-slot="{ Component }"><component :is="Component" :key="String(route.name)" /></RouterView>
     <ConfirmDialog />
     <BootIntro />
   </div>

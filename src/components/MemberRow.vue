@@ -43,7 +43,8 @@ const role = computed(() => (te(`team.roles.${props.member.position}`) ? t(`team
       <option value="">{{ t('team.noCommittee') }}</option>
       <option v-for="c in committees" :key="c.id" :value="c.id">{{ c.name }}</option>
     </select>
-    <button class="rm" :aria-label="t('team.remove')" :title="t('team.remove')" @click="emit('remove')"><X :size="16" /></button>
+    <!-- Confexon roles come back on the next visit; they are removed in Confexon. -->
+    <button v-if="member.source !== 'confexon'" class="rm" :aria-label="t('team.remove')" :title="t('team.remove')" @click="emit('remove')"><X :size="16" /></button>
   </li>
 </template>
 
