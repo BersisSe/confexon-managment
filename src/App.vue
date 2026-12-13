@@ -9,6 +9,7 @@ import { computed } from 'vue'
 import { setLocale, SUPPORTED } from './i18n'
 import { useAuth } from './stores/auth'
 import { useLive } from './stores/live'
+import { phone } from './lib/device'
 
 const { t, locale } = useI18n()
 const auth = useAuth()
@@ -18,6 +19,8 @@ const route = useRoute()
 // The chair console is projected on a board: no global navbar, full width.
 const board = computed(() => route.name === 'session' || route.name === 'demo')
 
+const gated = computed(() => phone && !!route.name && route.name !== 'login' && route.name !== 'management')
+
 async function logout() {
   await auth.signOut()
   router.push({ name: 'login' })
@@ -25,24 +28,30 @@ async function logout() {
 </script>
 
 <template>
-  <div class="wrap" :class="{ board }">
+  <main v-if="gated" class="gate">
+    <img src="/logo.png" alt="" width="72" height="72" />
+    <h1>{{ t('gate.title') }}</h1>
+    <p class="muted">{{ t('gate.text') }}</p>
+    <RouterLink v-if="auth.session" to="/management">{{ t('nav.management') }}</RouterLink>
+  </main>
+  <div v-else class="wrap" :class="{ board }">
     <header v-if="!board" class="topbar">
-      <RouterLink to="/" class="logo" :aria-label="t('app.name')">
+      <RouterLink :to="phone ? '/management' : '/'" class="logo" :aria-label="t('app.name')">
         <img src="/logo.png" alt="" width="34" height="34" />
         <strong class="brand">{{ t('app.short') }}</strong>
       </RouterLink>
 
       <nav v-if="auth.session" class="links" :aria-label="t('nav.main')">
-        <RouterLink to="/" :class="{ active: $route.name !== 'team' && $route.name !== 'management' && $route.name !== 'resolutions' }">{{ t('nav.committees') }}</RouterLink>
+        <RouterLink v-if="!phone" to="/" :class="{ active: $route.name !== 'team' && $route.name !== 'management' && $route.name !== 'resolutions' }">{{ t('nav.committees') }}</RouterLink>
         <RouterLink v-if="live.isAdmin" to="/management" active-class="active">{{ t('nav.management') }}</RouterLink>
-        <RouterLink v-if="live.isAdmin" to="/resolutions" active-class="active">{{ t('reso.title') }}</RouterLink>
-        <RouterLink v-if="live.isAdmin" to="/team" active-class="active">{{ t('nav.team') }}</RouterLink>
+        <RouterLink v-if="live.isAdmin && !phone" to="/resolutions" active-class="active">{{ t('reso.title') }}</RouterLink>
+        <RouterLink v-if="live.isAdmin && !phone" to="/team" active-class="active">{{ t('nav.team') }}</RouterLink>
       </nav>
 
       <span class="grow" />
 
       <RouterLink
-        v-for="l in live.sessions.slice(0, 2)"
+        v-for="l in (phone ? [] : live.sessions.slice(0, 2))"
         :key="l.id"
         :to="{ name: 'session', params: { id: l.committee_id } }"
         class="livepill"
@@ -51,7 +60,7 @@ async function logout() {
         <i aria-hidden="true" />
         <span class="ln">{{ l.name }}</span>
       </RouterLink>
-      <RouterLink v-if="live.sessions.length > 2" to="/" class="livepill more">+{{ live.sessions.length - 2 }}</RouterLink>
+      <RouterLink v-if="!phone && live.sessions.length > 2" to="/" class="livepill more">+{{ live.sessions.length - 2 }}</RouterLink>
 
       <ThemeToggle />
 
@@ -116,5 +125,7 @@ input { min-height: 44px; border: 1px solid var(--divider); border-radius: 6px; 
 .btn:disabled { opacity: .6; cursor: default }
 .tbl { width: 100%; border-collapse: collapse; background: var(--white); border-radius: var(--radius); overflow: hidden }
 .tbl th, .tbl td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--divider) }
+.gate { display: grid; place-content: center; justify-items: center; min-height: 100dvh; padding: 24px; text-align: center }
+.gate p { max-width: 34ch; margin: 0 }
 .wrap.board { width: calc(100% - 32px); max-width: none }
 </style>

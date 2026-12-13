@@ -81,9 +81,9 @@ function enter() {
 .sa-search input { width: 100%; padding-left: 42px; border-radius: 999px }
 .sa-grid { list-style: none; margin: 0; padding: 2px; display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; max-height: 52vh; overflow: auto }
 .sa-grid button { display: grid; justify-items: center; align-content: center; gap: 6px; width: 100%; height: 100%; min-height: 92px; padding: 10px 6px; border-radius: 8px; border: 2px solid var(--divider); background: var(--white); color: var(--text); font: inherit; font-size: 13px; font-weight: 700; line-height: 1.2; text-align: center; overflow-wrap: anywhere; cursor: pointer }
-.sa-grid button:hover { border-color: var(--accent); background: var(--accent-soft) }
+@media (hover: hover) { .sa-grid button:hover { border-color: var(--accent); background: var(--accent-soft) } }
 .sa-grid button.in { border-color: var(--success-text); background: var(--success-soft) }
-.sa-grid button.in:hover { border-color: var(--danger); background: var(--danger-soft) }
+@media (hover: hover) { .sa-grid button.in:hover { border-color: var(--danger); background: var(--danger-soft) } }
 .sa-grid .flag { width: 52px; height: 35px; object-fit: cover; margin: 0 }
 .sa-empty { margin: 0; padding: 22px; text-align: center; border: 1px dashed var(--divider); border-radius: 8px; color: var(--text-tertiary) }
 .sa-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 52vh; overflow: auto }

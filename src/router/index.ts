@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuth } from '@/stores/auth'
+import { phone } from '@/lib/device'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -23,6 +24,8 @@ router.beforeEach(async (to) => {
   if (!auth.ready) await auth.init()
   if (to.meta.auth && !auth.session) return { name: 'login' }
   if (to.name === 'login' && auth.session) return { name: 'committees' }
+  // Phones start on management, the one screen that works there.
+  if (phone && to.name === 'committees' && auth.session) return { name: 'management' }
 })
 
 export default router

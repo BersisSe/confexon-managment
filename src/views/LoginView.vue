@@ -3,6 +3,7 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useAuth } from '@/stores/auth'
+import { phone } from '@/lib/device'
 import { renderTurnstile, resetTurnstile, turnstileEnabled } from '@/lib/turnstile'
 
 const { t } = useI18n()
@@ -77,7 +78,7 @@ async function submit() {
       <div ref="widgetEl" />
       <p v-if="error" class="err" role="alert">{{ error }}</p>
       <button class="btn" :disabled="busy">{{ t('login.submit') }}</button>
-      <RouterLink :to="{ name: 'demo' }" class="demo">{{ t('demo.try') }}</RouterLink>
+      <RouterLink v-if="!phone" :to="{ name: 'demo' }" class="demo">{{ t('demo.try') }}</RouterLink>
     </form>
   </section>
 </template>

@@ -284,7 +284,7 @@ watch(panel, async (v) => {
 
 // The bottom menu gets out of the way by itself. It comes back when the mouse goes
 // down to the bottom edge or the wheel scrolls down. Touch screens keep it visible.
-const noHover = window.matchMedia('(hover: none)').matches
+const noHover = window.matchMedia('(hover: none), (pointer: coarse)').matches
 const menuShown = ref(true)
 const menuEl = ref<HTMLElement | null>(null)
 let menuTimer: ReturnType<typeof setTimeout>
@@ -376,7 +376,16 @@ function closeHead(delay = 250) {
 function onHeadBlur(e: FocusEvent) {
   if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node)) closeHead()
 }
-onBeforeUnmount(() => clearTimeout(headTimer))
+// Touch has no hover: tapping the bar toggles the panel, tapping outside closes it.
+const headEl = ref<HTMLElement | null>(null)
+function onOutsideTap(e: PointerEvent) {
+  if (headOpen.value && !headEl.value?.contains(e.target as Node)) closeHead(0)
+}
+onMounted(() => { if (noHover) document.addEventListener('pointerdown', onOutsideTap) })
+onBeforeUnmount(() => {
+  document.removeEventListener('pointerdown', onOutsideTap)
+  clearTimeout(headTimer)
+})
 
 function onKey(e: KeyboardEvent) {
   const el = e.target as HTMLElement | null
@@ -612,8 +621,8 @@ const goto = (x: string) => { if ((tabs as readonly string[]).includes(x)) tab.v
 
     <template v-if="session && !loading">
       <!-- Folded by default so the speaker screen fits without scrolling. -->
-      <div class="hd" @mouseenter="openHead" @mouseleave="closeHead()" @focusin="openHead" @focusout="onHeadBlur">
-      <header class="mini-head card" tabindex="0" :aria-expanded="headOpen" @click="openHead">
+      <div ref="headEl" class="hd" @mouseenter="noHover || openHead()" @mouseleave="noHover || closeHead()" @focusin="noHover || openHead()" @focusout="noHover || onHeadBlur($event)">
+      <header class="mini-head card" tabindex="0" :aria-expanded="headOpen" @click="noHover && headOpen ? closeHead(0) : openHead()">
         <span class="label">{{ t('session.agenda') }}</span>
         <strong>{{ session.agenda || stageName }}</strong>
         <span class="mh-counts" :aria-label="t('session.attendance')">

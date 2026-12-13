@@ -1,6 +1,7 @@
 export default {
   loading: 'Yükleniyor…',
   app: { name: 'Confexon Commander', short: 'Commander', tagline: 'MUN oturumlarını tek ekrandan yönet.' },
+  gate: { title: 'Daha büyük bir ekran kullan', text: 'Bu ekran henüz telefonlarda çalışmıyor. Tablet veya bilgisayardan aç.' },
   theme: { dark: 'Koyu tema', light: 'Açık tema' },
   roll: { unmarked: '{n} işaretlenmedi', done: 'Yoklamayı bitir', back: 'Oturuma dön', undo: 'Yoklama bitti' },
   opening: { next: 'Yoklama tamam. Sırada ne var?', toGsl: 'Komiteye Geç', take: 'Opening al', title: 'Opening Speech', help: 'Kişi başı konuşma süresi. Herkes için aynı.', start: '{n} delege ile başlat', skip: 'Atla', end: 'Opening’i bitir', continue: 'Devam et', addWaiting: 'Listede olmayan {n} delegeyi ekle', undoStart: 'Opening listesi', undoEnd: 'Opening bitti' },

@@ -149,6 +149,8 @@ const more = computed(() => Math.max(0, props.next.length - 9))
           <button class="done" :class="{ hit: hit === 'KeyN' }" :disabled="!current" aria-keyshortcuts="N" @click="emit('done')">{{ doneLabel ?? t('session.next') }}<kbd>N</kbd></button>
         </div>
       </div>
+      <p v-if="canYield && yieldedFrom" class="touch-hint muted">{{ t('session.noReYield') }}</p>
+      <p v-if="canReply && replyBlocked" class="touch-hint muted">{{ replyBlocked }}</p>
     </div>
 
     <aside v-if="showNext !== false" class="next">
@@ -209,7 +211,9 @@ const more = computed(() => Math.max(0, props.next.length - 9))
 .ctrl .done { min-width: 168px; background: var(--cream-deep) }
 .ctrl button:disabled { opacity: .4; cursor: default }
 .ctrl kbd { font: inherit; font-size: 11px; font-weight: 700; line-height: 1; padding: 4px 6px; border-radius: 6px; border: 1px solid currentColor; opacity: .55 }
-@media (hover: none) { .ctrl kbd { display: none } }
+/* Touch cannot hover a disabled button to learn why. */
+.touch-hint { display: none; margin: 8px 0 0; font-size: 14px }
+@media (hover: none), (pointer: coarse) { .ctrl kbd { display: none } .touch-hint { display: block } }
 @media (max-width: 560px) { .ctrl .row { gap: 8px } .ctrl .adj, .ctrl .go, .ctrl .done { min-width: 0 } .ctrl button { padding: 0 14px } }
 .next { background: var(--accent-soft); border-color: transparent; padding: 20px; display: grid; align-content: start; gap: 10px }
 .n1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(1.3rem, 2.2vw, 1.9rem); line-height: 1.1; color: var(--accent-dark); overflow-wrap: anywhere }

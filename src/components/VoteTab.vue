@@ -155,6 +155,7 @@ function cancel() {
         <span class="m"><b>{{ missing }}</b>{{ t('modes.notVoted') }}</span>
       </div>
 
+      <p v-if="eligible.some((d) => attendance[d.id] === 'present')" class="touch-hint muted">{{ t('modes.noAbstain') }}</p>
       <ul class="c-rows">
         <li v-for="d in eligible" :key="d.id">
           <span><CountryFlag :name="d.country" />{{ d.country }}</span>
@@ -176,4 +177,7 @@ function cancel() {
 <style scoped>
 .reso { display: flex; align-items: center; gap: 8px }
 .reso input { width: auto; margin: 0 }
+/* Touch cannot hover the disabled button to learn why. */
+.touch-hint { display: none }
+@media (hover: none), (pointer: coarse) { .touch-hint { display: block } }
 </style>

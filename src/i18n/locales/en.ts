@@ -1,6 +1,7 @@
 export default {
   loading: 'Loading…',
   app: { name: 'Confexon Commander', short: 'Commander', tagline: 'Run your MUN sessions from one screen.' },
+  gate: { title: 'Use a bigger screen', text: 'This screen doesn’t work on phones yet. Open it on a tablet or computer.' },
   theme: { dark: 'Dark theme', light: 'Light theme' },
   roll: { unmarked: '{n} not marked', done: 'Finish roll call', back: 'Back to session', undo: 'Roll call finished' },
   opening: { next: 'Roll call done. What next?', toGsl: 'Continue to Committee', take: 'Opening speeches', title: 'Opening Speeches', help: 'Speaking time per delegate. Same for everyone.', start: 'Start with {n} delegates', skip: 'Skip', end: 'End opening speeches', continue: 'Continue', addWaiting: 'Add {n} delegates not on the list', undoStart: 'Opening list', undoEnd: 'Opening speeches finished' },
