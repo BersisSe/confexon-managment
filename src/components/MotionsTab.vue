@@ -27,7 +27,7 @@ const byId = computed(() => Object.fromEntries(props.delegates.map((d) => [d.id,
 const here = computed(() => props.delegates.filter((d) => props.attendance[d.id] && props.attendance[d.id] !== 'absent'))
 const pending = computed(() => props.motions.filter((m) => m.status === 'pending'))
 const history = computed(() => props.motions.filter((m) => m.status !== 'pending').slice(-8).reverse())
-const showTitle = computed(() => form.kind === 'mod' || form.kind === 'other')
+const showTitle = computed(() => form.kind === 'mod' || form.kind === 'unmod' || form.kind === 'other')
 const showMinutes = computed(() => form.kind === 'mod' || form.kind === 'unmod' || form.kind === 'suspend')
 const showSeconds = computed(() => form.kind === 'mod' || form.kind === 'single')
 

@@ -3,7 +3,7 @@ export default {
   app: { name: 'Confexon Commander', short: 'Commander', tagline: 'Run your MUN sessions from one screen.' },
   theme: { dark: 'Dark theme', light: 'Light theme' },
   roll: { unmarked: '{n} not marked', done: 'Finish roll call', back: 'Back to session', undo: 'Roll call finished' },
-  opening: { next: 'Roll call done. What next?', toGsl: 'Go to GSL', take: 'Opening speeches', title: 'Opening Speeches', help: 'Speaking time per delegate. Same for everyone.', start: 'Start with {n} delegates', skip: 'Skip', end: 'End opening speeches', continue: 'Continue', addWaiting: 'Add {n} delegates not on the list', undoStart: 'Opening list', undoEnd: 'Opening speeches finished' },
+  opening: { next: 'Roll call done. What next?', toGsl: 'Continue to Committee', take: 'Opening speeches', title: 'Opening Speeches', help: 'Speaking time per delegate. Same for everyone.', start: 'Start with {n} delegates', skip: 'Skip', end: 'End opening speeches', continue: 'Continue', addWaiting: 'Add {n} delegates not on the list', undoStart: 'Opening list', undoEnd: 'Opening speeches finished' },
   login: {
     title: 'Sign in',
     lead: "{brand} manages the data, you manage the {session}.",
@@ -42,7 +42,7 @@ export default {
     lost: 'Writing was taken over; your latest text was not sent.', copy: 'Copy my text', loadFailed: 'Could not load the document.',
     saveFailed: 'Something went wrong, try again.', tooLarge: 'The document is too long to save.',
     bold: 'Bold', italic: 'Italic', heading: 'Heading', subheading: 'Subheading', underline: 'Underline', numbered: '1. List', quote: 'Quote', divider: 'Divider', undo: 'Undo', redo: 'Redo', list: '• List', mark: 'Highlight', min: 'min',
-    kind: { mod: 'Moderated caucus', unmod: 'Unmoderated caucus', single: 'Single speaker', close_debate: 'Close debate', suspend: 'Suspend session', adjourn: 'Adjourn session', other: 'Motion' },
+    kind: { mod: 'Moderated caucus', unmod: 'Semi/Unmoderated caucus', single: 'Single speaker', close_debate: 'Close debate', suspend: 'Suspend session', adjourn: 'Adjourn session', other: 'Motion' },
   },
   roster: { openSession: 'Open session', count: '{n} delegates', country: 'Country', delegate: 'Delegate' },
   reso: { title: 'Resolutions', none: 'No resolution uploaded yet.', upload: 'Upload PDF or Word', uploading: 'Uploading…', download: 'Download', loadFailed: 'Could not load resolutions.', uploadFailed: 'Upload failed. PDF or Word, up to 10 MB.' },
@@ -131,7 +131,7 @@ export default {
     rollFirst: 'Conduct a roll call before adding speakers.',
     modes: 'Session modes',
     soon: 'Coming soon',
-    tabs: { gsl: 'GSL', motions: 'Motions', mod: 'Mod', unmod: 'Unmod', single: 'Single speaker', vote: 'Vote' },
+    tabs: { gsl: 'GSL', motions: 'Motions', mod: 'Mod', unmod: 'Semi/Unmod', single: 'Single speaker', vote: 'Vote' },
   },
   management: {
     official: 'Official session · do not enter', unofficial: 'Unofficial · OK to enter',
@@ -165,9 +165,9 @@ export default {
     startCaucus: 'Start caucus',
     waiting: 'Passed motions',
     caucusTime: 'Caucus time',
-    title: { mod: 'Moderated caucus', unmod: 'Unmoderated caucus', single: 'Single speaker' },
+    title: { mod: 'Moderated caucus', unmod: 'Semi/Unmoderated caucus', single: 'Single speaker' },
     kind: {
-      mod: 'Moderated caucus', unmod: 'Unmoderated caucus', single: 'Single speaker',
+      mod: 'Moderated caucus', unmod: 'Semi/Unmoderated caucus', single: 'Single speaker',
       close_debate: 'Close debate', suspend: 'Suspend the meeting', adjourn: 'Adjourn the meeting', other: 'Other',
     },
     status: { pending: 'Pending', passed: 'Passed', failed: 'Failed', active: 'Active', done: 'Done' },

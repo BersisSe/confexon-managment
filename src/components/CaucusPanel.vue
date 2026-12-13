@@ -94,7 +94,7 @@ async function createCaucus() {
   const { row } = db.insert('cmd_motions', {
     session_id: props.sessionId,
     kind: props.kind,
-    title: props.kind === 'mod' ? form.title.trim() || null : null,
+    title: form.title.trim() || null,
     delegate_id: null,
     total_seconds: Math.max(1, form.minutes) * 60,
     speaker_seconds: props.kind === 'mod' ? Math.max(5, form.seconds) : null,
@@ -136,7 +136,7 @@ function end() {
     <div v-if="!active" class="c-card">
       <h2>{{ t('modes.title.' + kind) }}</h2>
       <form v-if="manual" class="c-form create" @submit.prevent="createCaucus">
-        <label v-if="kind === 'mod'">{{ t('modes.topic') }}<input v-model="form.title" /></label>
+        <label>{{ t('modes.topic') }}<input v-model="form.title" /></label>
         <div class="c-two">
           <label>{{ t('modes.minutes') }}<input v-model.number="form.minutes" type="number" min="1" max="600" required /></label>
           <label v-if="kind === 'mod'">{{ t('modes.speakerSeconds') }}<input v-model.number="form.seconds" type="number" min="5" max="600" required /></label>

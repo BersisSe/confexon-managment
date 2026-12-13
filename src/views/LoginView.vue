@@ -50,7 +50,7 @@ async function submit() {
       <h1>{{ t('login.headline') }}</h1>
       <i18n-t keypath="login.lead" tag="p" class="muted">
         <template #brand><span class="brand">Confexon</span></template>
-        <template #session><span class="underline">{{ t('login.session') }}</span></template>
+        <template #session><span class="underline">{{ t('login.session') }}<svg viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true"><path d="M2 8 C 25 3, 65 2, 98 6" pathLength="1" /></svg></span></template>
       </i18n-t>
       <div class="signature">
         <img src="/logo.png" alt="" width="60" height="60" />
@@ -91,9 +91,11 @@ async function submit() {
 .panel h2 { margin: 0 0 4px; font-size: 1.5rem }
 .panel .btn { width: 100% }
 .demo { text-align: center; font-weight: 700 }
-.underline { background: linear-gradient(#e8710a, #e8710a) left bottom / 100% 3px no-repeat; padding-bottom: 2px; animation: underline 0.45s ease-out 0.4s both }
-@keyframes underline { from { background-size: 0 3px } }
-@media (prefers-reduced-motion: reduce) { .underline { animation: none } }
+.underline { position: relative; white-space: nowrap; color: var(--text); font-weight: 700 }
+.underline svg { position: absolute; left: 0; bottom: -0.24em; width: 100%; height: 0.4em; overflow: visible }
+.underline path { fill: none; stroke: #e8710a; stroke-width: 3.5; stroke-linecap: round; stroke-dasharray: 1 2; animation: draw 0.5s ease-out 0.4s both }
+@keyframes draw { from { stroke-dashoffset: 1; opacity: 0 } 1% { opacity: 1 } }
+@media (prefers-reduced-motion: reduce) { .underline path { animation: none } }
 @media (prefers-reduced-motion: reduce) { .signature img, .wordmark, .commander { animation: none } }
 .signature { display: flex; align-items: center; gap: 16px; margin-top: 40px; padding-top: 28px; border-top: 1px solid var(--divider); font-family: 'Bricolage Grotesque', var(--font-display) }
 .signature img { animation: spin 0.7s cubic-bezier(.2,.8,.2,1) 0.3s both }

@@ -3,7 +3,7 @@ export default {
   app: { name: 'Confexon Commander', short: 'Commander', tagline: 'MUN oturumlarını tek ekrandan yönet.' },
   theme: { dark: 'Koyu tema', light: 'Açık tema' },
   roll: { unmarked: '{n} işaretlenmedi', done: 'Yoklamayı bitir', back: 'Oturuma dön', undo: 'Yoklama bitti' },
-  opening: { next: 'Yoklama tamam. Sırada ne var?', toGsl: 'GSL’ye geç', take: 'Opening al', title: 'Opening Speech', help: 'Kişi başı konuşma süresi. Herkes için aynı.', start: '{n} delege ile başlat', skip: 'Atla', end: 'Opening’i bitir', continue: 'Devam et', addWaiting: 'Listede olmayan {n} delegeyi ekle', undoStart: 'Opening listesi', undoEnd: 'Opening bitti' },
+  opening: { next: 'Yoklama tamam. Sırada ne var?', toGsl: 'Komiteye Geç', take: 'Opening al', title: 'Opening Speech', help: 'Kişi başı konuşma süresi. Herkes için aynı.', start: '{n} delege ile başlat', skip: 'Atla', end: 'Opening’i bitir', continue: 'Devam et', addWaiting: 'Listede olmayan {n} delegeyi ekle', undoStart: 'Opening listesi', undoEnd: 'Opening bitti' },
   login: {
     title: 'Giriş yap',
     lead: "Veriler {brand}’da,Sadece {session} sende!",
@@ -42,7 +42,7 @@ export default {
     lost: 'Yazma devralındı; son yazdıkların gönderilemedi.', copy: 'Yazımı kopyala', loadFailed: 'Yazı yüklenemedi.',
     saveFailed: 'İşlem yapılamadı, tekrar dene.', tooLarge: 'Yazı çok uzadı, kaydedilemiyor.',
     bold: 'Kalın', italic: 'İtalik', heading: 'Başlık', subheading: 'Alt başlık', underline: 'Altı çizili', numbered: '1. Liste', quote: 'Alıntı', divider: 'Çizgi', undo: 'Geri al', redo: 'Yinele', list: '• Liste', mark: 'Boya', min: 'dk',
-    kind: { mod: 'Moderated caucus', unmod: 'Unmoderated caucus', single: 'Tek konuşmacı', close_debate: 'Tartışmayı kapatma', suspend: 'Oturuma ara', adjourn: 'Oturumu erteleme', other: 'Önerge' },
+    kind: { mod: 'Moderated caucus', unmod: 'Semi/Unmoderated caucus', single: 'Tek konuşmacı', close_debate: 'Tartışmayı kapatma', suspend: 'Oturuma ara', adjourn: 'Oturumu erteleme', other: 'Önerge' },
   },
   roster: { openSession: 'Oturumu aç', count: '{n} delege', country: 'Ülke', delegate: 'Delege' },
   reso: { title: 'Karar tasarıları', none: 'Henüz karar yüklenmedi.', upload: 'PDF veya Word yükle', uploading: 'Yükleniyor…', download: 'İndir', loadFailed: 'Kararlar yüklenemedi.', uploadFailed: 'Yüklenemedi. PDF veya Word, en fazla 10 MB.' },
@@ -131,7 +131,7 @@ export default {
     rollFirst: 'Konuşmacı eklemeden önce yoklama al.',
     modes: 'Oturum modları',
     soon: 'Yakında',
-    tabs: { gsl: 'GSL', motions: 'Önergeler', mod: 'Moderated', unmod: 'Unmoderated', single: 'Tek konuşmacı', vote: 'Oylama' },
+    tabs: { gsl: 'GSL', motions: 'Önergeler', mod: 'Moderated', unmod: 'Semi/Unmod', single: 'Tek konuşmacı', vote: 'Oylama' },
   },
   management: {
     official: 'Resmi oturum · girmeyin', unofficial: 'Gayriresmi · girilebilir',
@@ -165,9 +165,9 @@ export default {
     startCaucus: 'Oturumu başlat',
     waiting: 'Kabul edilen önergeler',
     caucusTime: 'Oturum süresi',
-    title: { mod: 'Moderated caucus', unmod: 'Unmoderated caucus', single: 'Tek konuşmacı' },
+    title: { mod: 'Moderated caucus', unmod: 'Semi/Unmoderated caucus', single: 'Tek konuşmacı' },
     kind: {
-      mod: 'Moderated caucus', unmod: 'Unmoderated caucus', single: 'Tek konuşmacı',
+      mod: 'Moderated caucus', unmod: 'Semi/Unmoderated caucus', single: 'Tek konuşmacı',
       close_debate: 'Görüşmeyi kapat', suspend: 'Oturuma ara ver', adjourn: 'Oturumu kapat', other: 'Diğer',
     },
     status: { pending: 'Bekliyor', passed: 'Kabul', failed: 'Red', active: 'Aktif', done: 'Bitti' },
