@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import { useAuth } from '@/stores/auth'
 import { renderTurnstile, resetTurnstile, turnstileEnabled } from '@/lib/turnstile'
 
 const { t } = useI18n()
 const auth = useAuth()
+const router = useRouter()
 const email = ref('')
 const password = ref('')
 const error = ref('')
@@ -39,6 +41,8 @@ async function submit() {
     error.value = e === 'captcha' ? t('login.captchaFailed') : t('login.failed')
     token = ''
     if (widgetId) resetTurnstile(widgetId)
+  } else {
+    await router.replace({ name: 'committees' })
   }
   busy.value = false
 }
