@@ -48,7 +48,17 @@ async function submit() {
   <section class="login">
     <div class="intro">
       <h1>{{ t('login.headline') }}</h1>
-      <p class="muted">{{ t('login.lead') }}</p>
+      <i18n-t keypath="login.lead" tag="p" class="muted">
+        <template #brand><span class="brand">Confexon</span></template>
+        <template #session><span class="underline">{{ t('login.session') }}</span></template>
+      </i18n-t>
+      <div class="signature">
+        <img src="/logo.png" alt="" width="60" height="60" />
+        <p>
+          <small>{{ t('login.signature') }}</small>
+          <span class="wordmark"><b>Confexon</b> <span class="commander">Commander</span></span>
+        </p>
+      </div>
     </div>
 
     <form class="panel" @submit.prevent="submit">
@@ -71,7 +81,8 @@ async function submit() {
 <style scoped>
 .login { display: grid; grid-template-columns: 1fr 380px; gap: 64px; align-items: center; padding: 6vh 0 10vh }
 .intro h1 { font-size: clamp(2.2rem, 5vw, 3.6rem); line-height: 1.05; margin: 0 0 14px }
-.intro .muted { font-size: 18px; max-width: 46ch }
+.intro .muted { font-size: clamp(1.6rem, 3vw, 2.1rem); line-height: 1.3; max-width: 26ch }
+.brand { color: #e8710a; font-family: 'Bricolage Grotesque', var(--font-display); font-weight: 700 }
 .panel { background: var(--surface-glass); border: 1px solid var(--divider); border-radius: 10px; padding: 32px; box-shadow: var(--shadow-lg); max-width: none }
 .google { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; border: 1px solid var(--divider); background: var(--white); border-radius: var(--radius); font: inherit; font-weight: 700; cursor: pointer; transition: box-shadow var(--dur-fast) ease }
 .google:hover { box-shadow: var(--shadow-md) }
@@ -80,6 +91,21 @@ async function submit() {
 .panel h2 { margin: 0 0 4px; font-size: 1.5rem }
 .panel .btn { width: 100% }
 .demo { text-align: center; font-weight: 700 }
+.underline { background: linear-gradient(#e8710a, #e8710a) left bottom / 100% 3px no-repeat; padding-bottom: 2px; animation: underline 0.45s ease-out 0.4s both }
+@keyframes underline { from { background-size: 0 3px } }
+@media (prefers-reduced-motion: reduce) { .underline { animation: none } }
+@media (prefers-reduced-motion: reduce) { .signature img, .wordmark, .commander { animation: none } }
+.signature { display: flex; align-items: center; gap: 16px; margin-top: 40px; padding-top: 28px; border-top: 1px solid var(--divider); font-family: 'Bricolage Grotesque', var(--font-display) }
+.signature img { animation: spin 0.7s cubic-bezier(.2,.8,.2,1) 0.3s both }
+.signature p { margin: 0; display: grid; line-height: 1.15 }
+.signature small { font-size: 1rem; color: var(--text-tertiary) }
+.wordmark { font-size: clamp(1.6rem, 3vw, 2.2rem); font-weight: 700; animation: reveal 0.6s ease-out 0.7s both }
+.wordmark b { color: #e8710a }
+/* --accent-dark is light blue on the dark theme and navy on the light one */
+.commander { color: var(--accent-dark); animation: blue 0.8s ease-out 1.3s both }
+@keyframes blue { from { color: var(--text) } }
+@keyframes spin { from { transform: rotate(-180deg) scale(.6); opacity: 0 } }
+@keyframes reveal { from { clip-path: inset(0 100% 0 0) } to { clip-path: inset(0) } }
 input:focus { outline: none; border-color: var(--accent); box-shadow: var(--ring) }
 @media (max-width: 820px) { .login { grid-template-columns: 1fr; gap: 32px } }
 </style>
