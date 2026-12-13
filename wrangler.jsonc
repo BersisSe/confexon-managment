@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Must match the Worker's name in Cloudflare.
+  "name": "confexon-managment",
+  "compatibility_date": "2026-12-13",
+  "assets": {
+    "directory": "./dist",
+    // Serves index.html for /login, /demo and other app routes.
+    "not_found_handling": "single-page-application"
+  }
+}
