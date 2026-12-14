@@ -1,0 +1,34 @@
+<!doctype html>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700..800&family=IBM+Plex+Sans:wght@400;600;700&display=block" rel="stylesheet">
+<style>
+  /* each [data-l] is rendered alone on a transparent page; compose.py places it */
+  * { margin: 0; padding: 0; box-sizing: border-box }
+  body { width: 1080px; height: 1920px; overflow: hidden; visibility: hidden; color: #eef1f6; font-family: 'IBM Plex Sans', sans-serif; text-align: center }
+  [data-l] { position: absolute; left: 60px; width: 960px; top: 200px }
+  h1 { font: 800 104px/1.12 'Bricolage Grotesque', sans-serif; letter-spacing: -0.02em; font-optical-sizing: none; font-variation-settings: 'opsz' 24 }
+  h2 { font: 800 92px/1.15 'Bricolage Grotesque', sans-serif; font-optical-sizing: none; font-variation-settings: 'opsz' 24 }
+  p { font-size: 42px; color: #aab3c2; line-height: 1.4 }
+  em { font-style: normal; color: #8db6f0 }
+  b.o { color: #e8720c; font-weight: inherit }
+  .pill { display: inline-block; padding: 26px 46px; border-radius: 99px; background: #3b78cc; color: #fff; font-size: 40px; font-weight: 700 }
+</style>
+<h1 data-l="out">is now out!</h1>
+<h2 data-l="name"><b class="o">Confexon</b><br><em>Commander</em></h2>
+<h2 data-l="yours">The floor<br>is <em>yours.</em></h2>
+<h2 data-l="roll">Roll call.</h2>
+<p data-l="roll_s">Every delegate, one tap.</p>
+<h2 data-l="speak">Speakers.</h2>
+<p data-l="speak_s">The clock is on the screen.</p>
+<h2 data-l="motion">Motions.</h2>
+<p data-l="motion_s">On the floor, in order.</p>
+<h2 data-l="vote">Votes.</h2>
+<p data-l="vote_s">Counted as you tap.</p>
+<h2 data-l="try">Try it on<br>your laptop.</h2>
+<p data-l="try_s">No login needed.</p>
+<h2 data-l="end">The session<br>is now <em>open.</em></h2>
+<div data-l="url"><span class="pill">command.confexonapp.com</span></div>
+<script>
+  const l = new URLSearchParams(location.search).get('l')
+  if (l) document.querySelector('[data-l="' + l + '"]').style.visibility = 'visible'
+</script>
