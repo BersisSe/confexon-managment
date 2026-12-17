@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { RouterLink } from 'vue-router'
 import { ArrowUpRight, Building2, FileText, Mic, Radio, ShieldCheck, Users } from 'lucide-vue-next'
 import { supabase } from '@/lib/supabase'
 import { fmt, left } from '@/lib/time'
+import { phone } from '@/lib/device'
 
 interface Committee { id: string; name: string; event_id: string; events: { title: string } | null }
 interface Sess { id: string; committee_id: string; agenda: string | null; started_at: string; official?: boolean }
@@ -106,6 +108,9 @@ const cards = computed(() => committees.value.map((c) => {
   }
 }))
 
+// Loaded fine and there is nothing this account can manage.
+const nothingToManage = computed(() => !loading.value && !failed.value && !cards.value.length)
+
 const visible = computed(() =>
   cards.value
     .filter((x) => (filter.value === 'all' ? true : filter.value === 'live' ? !!x.sess : !x.sess))
@@ -136,14 +141,14 @@ const stats = computed(() => ({
         <h1>{{ t('management.title') }}</h1>
         <p class="muted">{{ t('management.lead') }}</p>
       </div>
-      <div class="filters" role="group" :aria-label="t('management.filter.label')">
+      <div v-if="!nothingToManage" class="filters" role="group" :aria-label="t('management.filter.label')">
         <button v-for="f in (['all', 'live', 'idle'] as const)" :key="f" :class="{ on: filter === f }" :aria-pressed="filter === f" @click="filter = f">
           {{ t('management.filter.' + f) }}
         </button>
       </div>
     </header>
 
-    <div class="stats">
+    <div v-if="!nothingToManage" class="stats">
       <div class="stat"><span class="ic live"><Radio :size="18" /></span><b>{{ stats.live }}<small>/{{ stats.total }}</small></b><span>{{ t('management.live') }}</span></div>
       <div class="stat"><span class="ic"><Users :size="18" /></span><b>{{ stats.here }}<small>/{{ stats.delegates }}</small></b><span>{{ t('management.delegatesHere') }}</span></div>
       <div class="stat"><span class="ic"><ShieldCheck :size="18" /></span><b>{{ stats.majority }}<small>/{{ stats.live }}</small></b><span>{{ t('management.withMajority') }}</span></div>
@@ -155,13 +160,19 @@ const stats = computed(() => ({
     </p>
 
     <div v-if="loading" class="skel" aria-hidden="true"><i /><i /><i /></div>
-    <div v-else-if="!cards.length && !failed" class="empty"><Building2 :size="32" /><p>{{ t('management.empty') }}</p></div>
+    <div v-else-if="nothingToManage" class="empty">
+      <Building2 :size="32" />
+      <p>{{ t('management.empty') }}</p>
+      <p>{{ t('management.emptyHelp') }}</p>
+      <RouterLink v-if="!phone" to="/" class="lang">{{ t('nav.committees') }}</RouterLink>
+    </div>
     <div v-else-if="cards.length && !visible.length" class="empty"><Radio :size="32" /><p>{{ t('management.nothing') }}</p></div>
 
     <template v-for="g in groups" :key="g.title">
       <h2 class="evt">{{ g.title }}</h2>
       <div class="cards">
-        <RouterLink v-for="x in g.items" :key="x.c.id" :to="{ name: 'session', params: { id: x.c.id } }" class="cm" :class="{ idle: !x.sess }">
+        <!-- The console does not run on phones, so there the card is read-only. -->
+        <component :is="phone ? 'div' : RouterLink" v-for="x in g.items" :key="x.c.id" :to="phone ? undefined : { name: 'session', params: { id: x.c.id } }" class="cm" :class="{ idle: !x.sess }">
           <header>
             <strong>{{ x.c.name }}</strong>
             <span v-if="x.sess" class="badge on"><i />{{ t('management.liveBadge') }}</span>
@@ -192,7 +203,7 @@ const stats = computed(() => ({
             <p v-else class="muted small">{{ t('management.noSpeaker') }}</p>
             <p v-if="x.next" class="next small"><b>{{ t('management.next') }}</b> {{ x.next }}<span v-if="x.queued > 2" class="muted"> · {{ t('management.queued', { n: x.queued - 1 }) }}</span></p>
 
-            <footer>
+            <footer v-if="!phone">
               <span class="last">{{ t('management.open') }}</span>
               <ArrowUpRight :size="16" class="go" />
             </footer>
@@ -200,9 +211,9 @@ const stats = computed(() => ({
 
           <template v-else>
             <p class="muted small">{{ t('management.total', { n: x.total }) }}</p>
-            <footer><span class="last">{{ t('management.open') }}</span><ArrowUpRight :size="16" class="go" /></footer>
+            <footer v-if="!phone"><span class="last">{{ t('management.open') }}</span><ArrowUpRight :size="16" class="go" /></footer>
           </template>
-        </RouterLink>
+        </component>
       </div>
     </template>
   </section>
@@ -231,8 +242,8 @@ const stats = computed(() => ({
 .evt { margin: 28px 0 12px; font-size: 1.15rem }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; align-items: start }
 .cm { text-decoration: none; display: flex; flex-direction: column; gap: 12px; padding: 18px; background: var(--white); border: 1px solid var(--divider); border-radius: 10px; box-shadow: var(--shadow-sm); transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out), border-color var(--dur-fast) ease }
-.cm:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); border-color: var(--accent) }
-.cm:hover .go { color: var(--accent); transform: translate(2px, -2px) }
+a.cm:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); border-color: var(--accent) }
+a.cm:hover .go { color: var(--accent); transform: translate(2px, -2px) }
 .cm.idle { background: var(--cream); box-shadow: none }
 .cm header { display: flex; justify-content: space-between; align-items: center; gap: 8px }
 .cm header strong { font-family: var(--font-display); font-size: 1.1rem }

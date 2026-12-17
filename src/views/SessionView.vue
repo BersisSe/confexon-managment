@@ -2,11 +2,11 @@
 import CountryFlag from '@/components/CountryFlag.vue'
 import { ArrowLeft, ArrowRight, Undo2, ChevronDown, Trash2, Bell, BellOff, Minus, Plus, X } from 'lucide-vue-next'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/stores/auth'
-import { db, demo, flush, dismissRejected, onLocal, online, pending, rejected, syncing, writes, type Op } from '@/lib/db'
+import { db, offlineOnly, flush, dismissRejected, onLocal, online, pending, rejected, syncing, writes, type Op } from '@/lib/db'
 import { canUndo, clearUndo, lastLabel, pushUndo, undoLast } from '@/lib/undo'
 import { soundOn, toggleSound } from '@/lib/alerts'
 import * as ops from '@/lib/speakerOps'
@@ -26,6 +26,7 @@ import SpeakerStage from '@/components/SpeakerStage.vue'
 import { confetti } from '@/lib/confetti'
 import PracticeSetup from '@/components/PracticeSetup.vue'
 import type { Ballot, Delegate, Motion, Speaker, Status, Vote } from '@/lib/types'
+import { getLocal, saveLocal, type LocalCommittee } from '@/lib/local'
 
 interface Sess { id: string; title: string; agenda: string | null; speaker_seconds: number; status: string; official?: boolean }
 
@@ -33,8 +34,13 @@ const { t } = useI18n()
 const route = useRoute()
 const auth = useAuth()
 const isDemo = route.name === 'demo'
-demo.on = isDemo
+const isLocal = route.name === 'local'
+// Neither of these may reach the server.
+const serverless = isDemo || isLocal
+if (serverless) offlineOnly.holders++
+const router = useRouter()
 const committeeId = isDemo ? 'demo' : (route.params.id as string)
+let local: LocalCommittee | null = null
 
 const committeeName = ref('')
 const delegates = ref<Delegate[]>([])
@@ -167,6 +173,61 @@ async function carryAttendance(sid: string) {
   await db.upsert('cmd_attendance', copy, 'session_id,delegate_id')
 }
 
+// ---- self-made committees: the whole state lives in this browser ----
+function loadLocal() {
+  local = getLocal(committeeId, auth.session!.user.id)
+  if (!local) { router.replace({ name: 'committees' }); return }
+  committeeName.value = local.name
+  allDelegates.value = delegates.value = local.delegates
+  preloadFlags(local.delegates.map((x) => x.country))
+  attendance.value = local.attendance
+  speakers.value = local.speakers
+  motions.value = local.motions
+  votes.value = local.votes
+  ballots.value = local.ballots
+  spokenBefore.value = local.spoken
+  session.value = local.session
+  if (session.value) {
+    agendaDraft.value = session.value.agenda ?? ''
+    secondsDraft.value = session.value.speaker_seconds
+    rollDone.value = readFlag('roll_done')
+  }
+  openingDone.value = readFlag('opening_done')
+  watch([session, attendance, speakers, motions, votes, ballots], persist, { deep: true })
+}
+function persist() {
+  if (!local) return
+  Object.assign(local, {
+    session: session.value, attendance: attendance.value, speakers: speakers.value,
+    motions: motions.value, votes: votes.value, ballots: ballots.value,
+  })
+  // With no session open, the last roll call is kept for the next one.
+  if (!session.value) local.attendance = lastAttendance
+  error.value = saveLocal(local) ? '' : t('local.saveFailed')
+}
+let lastAttendance: Record<string, Status> = {}
+// Called before a session is cleared from the screen.
+function keepHistory() {
+  if (!local) return
+  lastAttendance = attendance.value
+  const spoke = speakers.value.filter((s) => s.list === 'single' && !s.motion_id && s.finished_at).map((s) => s.delegate_id)
+  local.spoken = [...new Set([...local.spoken, ...spoke])]
+}
+function startLocal() {
+  const keep = local!.attendance
+  resetState()
+  endedElsewhere.value = false
+  attendance.value = { ...keep }
+  spokenBefore.value = local!.spoken
+  openingDone.value = readFlag('opening_done')
+  session.value = {
+    id: crypto.randomUUID(), title: local!.name, agenda: local!.topic || null,
+    speaker_seconds: 90, status: 'open', official: true,
+  }
+  agendaDraft.value = local!.topic
+  secondsDraft.value = 90
+}
+
 // ---- optimistic local state ----
 type Row = Record<string, unknown>
 const hit = (r: Row, m?: Record<string, unknown>) => !m || Object.entries(m).every(([k, v]) => r[k] === v)
@@ -234,7 +295,7 @@ function subscribe() {
 
 async function refreshAll() {
   const sid = session.value?.id
-  if (!sid || isDemo) return
+  if (!sid || serverless) return
   const seen = writes.count
   const [a, s, m, v, sess, b, flow] = await Promise.all([
     supabase.from('cmd_attendance').select('delegate_id, status').eq('session_id', sid),
@@ -401,7 +462,8 @@ onMounted(async () => {
     if (speakers.value.some((x) => x.running_since) || motions.value.some((x) => x.running_since)) now.value = Date.now()
   }, 100)
   offLocal = onLocal(applyLocal)
-  if (isDemo) {
+  if (serverless) {
+    if (isLocal) loadLocal()
     loading.value = false
     return
   }
@@ -426,7 +488,7 @@ function openPractice(setup: { name: string; topic: string; seats: string[] }) {
   agendaDraft.value = setup.topic
 }
 onBeforeUnmount(() => {
-  if (isDemo) demo.on = false
+  if (serverless) offlineOnly.holders--
   document.removeEventListener('fullscreenchange', onFull)
   document.removeEventListener('keydown', onKey)
   clearInterval(tick)
@@ -437,6 +499,7 @@ onBeforeUnmount(() => {
 })
 
 async function start() {
+  if (isLocal) return startLocal()
   const { data, error: e } = await supabase.from('cmd_sessions')
     .insert({ committee_id: committeeId, title: committeeName.value })
     .select('*').single()
@@ -485,6 +548,7 @@ async function endSession(title = t('session.endConfirm'), yes = t('session.end'
 }
 function leaveSession(elsewhere = true) {
   if (channel) { supabase.removeChannel(channel); channel = null }
+  keepHistory()
   session.value = null
   resetState()
   clearUndo()
@@ -589,11 +653,12 @@ const goto = (x: string) => { if ((tabs as readonly string[]).includes(x)) tab.v
 <template>
   <section class="console">
     <div class="strip">
-      <RouterLink :to="isDemo ? { name: 'login' } : { name: 'roster', params: { id: committeeId } }" class="back" :aria-label="t('nav.back')"><ArrowLeft :size="20" /></RouterLink>
+      <RouterLink :to="isDemo ? { name: 'login' } : isLocal ? { name: 'committees' } : { name: 'roster', params: { id: committeeId } }" class="back" :aria-label="t('nav.back')"><ArrowLeft :size="20" /></RouterLink>
       <img src="/logo.png" alt="" width="26" height="26" />
       <strong class="cname">{{ committeeName }}</strong>
       <span class="grow" />
       <span v-if="isDemo" class="net" role="status">{{ t('demo.badge') }}</span>
+      <span v-else-if="isLocal" class="net syncing" :title="t('local.help')" role="status">{{ t('local.badge') }}</span>
       <span v-else class="net" :class="netState" role="status">
         <i aria-hidden="true" />
         {{ t('net.' + netState, { n: pending.length }) }}
@@ -603,8 +668,8 @@ const goto = (x: string) => { if ((tabs as readonly string[]).includes(x)) tab.v
       <button class="lang" :aria-pressed="full" @click="toggleFull">{{ full ? t('session.exitFull') : t('session.fullscreen') }}</button>
       <ThemeToggle />
     </div>
-    <p v-if="!isDemo && netState === 'offline'" class="offline" role="alert">{{ t('net.offlineHelp') }}</p>
-    <p v-if="!isDemo && rejected.length" class="err" role="alert">
+    <p v-if="!serverless && netState === 'offline'" class="offline" role="alert">{{ t('net.offlineHelp') }}</p>
+    <p v-if="!serverless && rejected.length" class="err" role="alert">
       {{ t('net.rejected', { n: rejected.length }) }}
       <button class="lang" @click="dismissRejected">{{ t('net.dismiss') }}</button>
     </p>
@@ -616,6 +681,7 @@ const goto = (x: string) => { if ((tabs as readonly string[]).includes(x)) tab.v
       <h1>{{ committeeName }}</h1>
       <p v-if="endedElsewhere" role="status">{{ t('session.endedElsewhere') }}</p>
       <p class="muted">{{ t('session.noSession') }}</p>
+      <p v-if="isLocal" class="muted">{{ t('local.help') }}</p>
       <button class="btn" @click="start">{{ t('session.start') }}</button>
     </div>
 
@@ -798,7 +864,7 @@ const goto = (x: string) => { if ((tabs as readonly string[]).includes(x)) tab.v
 .strip .back { text-decoration: none; font-size: 22px; line-height: 1; padding: 4px 10px; border-radius: 6px; color: var(--text-muted) }
 .strip .back:hover { background: var(--cream-deep) }
 .strip .grow { flex: 1 }
-.net { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: var(--success-soft); color: var(--success-text) }
+.net { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 13px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: var(--success-soft); color: var(--success-text) }
 .net i { width: 8px; height: 8px; border-radius: 50%; background: #3e7c4f }
 .net.offline { background: var(--danger-soft); color: var(--danger) }
 .net.offline i { background: var(--danger) }

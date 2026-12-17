@@ -8,6 +8,8 @@ const router = createRouter({
     { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue') },
     // Practice console with sample data; needs no account.
     { path: '/demo', name: 'demo', component: () => import('@/views/SessionView.vue') },
+    // A self-made committee: stored in this browser, never sent to the server.
+    { path: '/local/:id', name: 'local', component: () => import('@/views/SessionView.vue'), meta: { auth: true } },
     { path: '/', name: 'committees', component: () => import('@/views/CommitteesView.vue'), meta: { auth: true } },
     { path: '/management', name: 'management', component: () => import('@/views/ManagementView.vue'), meta: { auth: true } },
     { path: '/resolutions', name: 'resolutions', component: () => import('@/views/ResolutionsView.vue'), meta: { auth: true } },

@@ -49,8 +49,10 @@ export function dismissRejected() {
 // Lets readers tell that their snapshot may be older than a write of ours.
 export const writes = { count: 0, inFlight: 0 }
 
-// Set by the demo console: changes stay on screen and are never sent or stored.
-export const demo = { on: false }
+// Held by the demo and local-committee consoles: while above zero, changes are
+// never sent or queued. A counter, because the next console mounts before the
+// previous one unmounts.
+export const offlineOnly = { holders: 0 }
 
 type Listener = (op: Op) => void
 const listeners = new Set<Listener>()
@@ -110,7 +112,7 @@ async function run(op: Omit<Op, 'opId'>) {
   const full: Op = { ...op, opId: crypto.randomUUID() }
   writes.count++
   emitLocal(full)
-  if (demo.on) return { error: null, queued: false }
+  if (offlineOnly.holders > 0) return { error: null, queued: false }
   if (pending.value.length || !online.value) {
     enqueue(full)
     return { error: null, queued: true }

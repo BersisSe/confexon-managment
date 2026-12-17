@@ -1,10 +1,12 @@
 <script setup lang="ts">
-// Set up a committee without an account: type it in or load a Confexon JSON file.
+// Set up a committee by hand: type it in or load a Confexon JSON file. Used
+// without an account and for self-made (local) committees.
 import { Download, Upload } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { encodeSchema, parseSchema, splitSeats, type CommitteeSchema } from '@/lib/committeeSchema'
 
+defineProps<{ title?: string }>()
 const emit = defineEmits<{ start: [setup: { name: string; topic: string; seats: string[] }] }>()
 const { t } = useI18n()
 
@@ -76,7 +78,7 @@ function start() {
 <template>
   <form class="card pr" @submit.prevent="start">
     <div class="pr-head">
-      <h1>{{ t('practice.title') }}</h1>
+      <h1>{{ title ?? t('practice.title') }}</h1>
       <label class="lang pr-file">
         <Upload :size="16" />{{ t('practice.load') }}
         <input type="file" accept=".json,application/json" @change="load" />

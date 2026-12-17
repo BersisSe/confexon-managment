@@ -17,7 +17,7 @@ const live = useLive()
 const router = useRouter()
 const route = useRoute()
 // The chair console is projected on a board: no global navbar, full width.
-const board = computed(() => route.name === 'session' || route.name === 'demo')
+const board = computed(() => route.name === 'session' || route.name === 'demo' || route.name === 'local')
 
 const gated = computed(() => phone && !!route.name && route.name !== 'login' && route.name !== 'management')
 
@@ -41,11 +41,12 @@ async function logout() {
         <strong class="brand">{{ t('app.short') }}</strong>
       </RouterLink>
 
-      <nav v-if="auth.session" class="links" :aria-label="t('nav.main')">
-        <RouterLink v-if="!phone" to="/" :class="{ active: $route.name !== 'team' && $route.name !== 'management' && $route.name !== 'resolutions' }">{{ t('nav.committees') }}</RouterLink>
+      <!-- Phones have one page, and the logo already leads to it. -->
+      <nav v-if="auth.session && !phone" class="links" :aria-label="t('nav.main')">
+        <RouterLink to="/" :class="{ active: $route.name !== 'team' && $route.name !== 'management' && $route.name !== 'resolutions' }">{{ t('nav.committees') }}</RouterLink>
         <RouterLink v-if="live.isAdmin" to="/management" active-class="active">{{ t('nav.management') }}</RouterLink>
-        <RouterLink v-if="live.isAdmin && !phone" to="/resolutions" active-class="active">{{ t('reso.title') }}</RouterLink>
-        <RouterLink v-if="live.isAdmin && !phone" to="/team" active-class="active">{{ t('nav.team') }}</RouterLink>
+        <RouterLink v-if="live.isAdmin" to="/resolutions" active-class="active">{{ t('reso.title') }}</RouterLink>
+        <RouterLink v-if="live.isAdmin" to="/team" active-class="active">{{ t('nav.team') }}</RouterLink>
       </nav>
 
       <span class="grow" />
@@ -84,7 +85,7 @@ async function logout() {
 <style>
 
 .topbar { position: sticky; top: 12px; z-index: 10; display: flex; align-items: center; gap: 14px; margin: 12px 0 8px; padding: 8px 10px 8px 14px; background: var(--surface-glass); border: 1px solid var(--divider); border-radius: 10px; box-shadow: var(--shadow-sm) }
-.links { display: flex; gap: 4px; margin-left: 6px }
+.links { display: flex; gap: 4px; margin-left: 6px; min-width: 0; overflow-x: auto; white-space: nowrap; scrollbar-width: none }
 .links a { padding: 8px 14px; border-radius: 8px; text-decoration: none; font-weight: 600; color: var(--text-muted); transition: background var(--dur-fast) ease, color var(--dur-fast) ease }
 .links a:hover { background: var(--cream-deep); color: var(--text) }
 .links a.active { background: var(--accent-soft); color: var(--accent-dark) }
@@ -96,12 +97,18 @@ async function logout() {
 .livepill i { width: 8px; height: 8px; border-radius: 50%; background: #3e7c4f; box-shadow: 0 0 0 0 rgb(62 124 79 / .6); animation: pulse 1.8s infinite }
 .livepill .ln { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 @keyframes pulse { 70% { box-shadow: 0 0 0 7px rgb(62 124 79 / 0) } 100% { box-shadow: 0 0 0 0 rgb(62 124 79 / 0) } }
-@media (max-width: 640px) { .livepill .ln { display: none } }
 .user { display: flex; align-items: center; gap: 6px; padding-left: 10px; border-left: 1px solid var(--divider) }
 .avatar { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700 }
 .out { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 6px; background: none; color: var(--text-muted); cursor: pointer }
 .out:hover { background: var(--danger-soft); color: var(--danger) }
-@media (max-width: 640px) { .brand { display: none } .topbar { gap: 8px } .links a { padding: 8px 10px } }
+/* Tablets in portrait: an admin's four links and the live pills must fit. */
+@media (max-width: 960px) {
+  .brand, .avatar, .livepill .ln { display: none }
+  .topbar { gap: 8px }
+  .user { padding-left: 6px }
+  .links { margin-left: 0 }
+  .links a { padding: 8px }
+}
 a.card.row { transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out), border-color var(--dur-fast) ease }
 a.card.row:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); border-color: var(--accent) }
 .tbl tbody tr:hover { background: var(--cream) }

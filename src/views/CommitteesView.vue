@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import { ArrowLeft, ChevronRight, Lock, Search } from 'lucide-vue-next'
+import { ArrowLeft, ChevronRight, Lock, Plus, Search, Trash2 } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/stores/auth'
 import LoadingScreen from '@/components/LoadingScreen.vue'
+import PracticeSetup from '@/components/PracticeSetup.vue'
+import { createLocal, listLocal, removeLocal } from '@/lib/local'
+import { ask } from '@/lib/confirm'
 
 interface Row { id: string; name: string; event_id: string; events: { title: string } | null }
 interface Open { event_id: string; title: string; committees: { id: string; name: string }[] }
@@ -21,6 +24,22 @@ const error = ref('')
 const notice = ref('')
 const sending = ref('')
 const query = ref('')
+
+// Self-made committees, kept in this browser only.
+const router = useRouter()
+const mine = ref(listLocal(auth.session!.user.id))
+const creating = ref(false)
+const createError = ref('')
+function create(setup: { name: string; topic: string; seats: string[] }) {
+  const c = createLocal(auth.session!.user.id, setup)
+  if (!c) { createError.value = t('local.saveFailed'); return }
+  router.push({ name: 'local', params: { id: c.id } })
+}
+async function remove(id: string, name: string) {
+  if (!(await ask({ title: t('local.deleteConfirm', { name }), text: t('local.deleteHelp'), yes: t('local.delete'), danger: true }))) return
+  removeLocal(id)
+  mine.value = listLocal(auth.session!.user.id)
+}
 
 // Erişimim olan komiteler + istenebilecek olanlar.
 const all = computed(() => {
@@ -141,6 +160,26 @@ onBeforeUnmount(() => clearInterval(timer))
         </li>
       </ul>
     </div>
+
+    <div v-if="!selected && !loading" class="cm-local">
+      <h2>{{ t('local.title') }}</h2>
+      <p class="muted">{{ t('local.help') }}</p>
+      <ul v-if="mine.length" class="cm-grid">
+        <li v-for="c in mine" :key="c.id" class="cm-mine">
+          <RouterLink :to="{ name: 'local', params: { id: c.id } }" class="card cm-card">
+            <span>
+              <strong>{{ c.name }}</strong>
+              <small class="muted">{{ t('local.badge') }}</small>
+            </span>
+            <ChevronRight :size="20" aria-hidden="true" />
+          </RouterLink>
+          <button type="button" class="lang" :aria-label="t('local.deleteNamed', { name: c.name })" :title="t('local.delete')" @click="remove(c.id, c.name)"><Trash2 :size="16" /></button>
+        </li>
+      </ul>
+      <button type="button" class="lang cm-new" :aria-expanded="creating" @click="creating = !creating"><Plus :size="16" /> {{ t('local.create') }}</button>
+      <p v-if="createError" class="err" role="alert">{{ createError }}</p>
+      <PracticeSetup v-if="creating" :title="t('local.create')" @start="create" />
+    </div>
   </section>
 </template>
 
@@ -158,4 +197,8 @@ button.cm-card:disabled { cursor: default; transform: none }
 .cm-search { position: relative; display: grid; align-items: center; max-width: 420px }
 .cm-search svg { position: absolute; left: 14px; color: var(--text-tertiary); pointer-events: none }
 .cm-search input { width: 100%; padding-left: 42px; border-radius: 999px }
+.cm-local { margin-top: 32px }
+.cm-mine { display: flex; gap: 6px }
+.cm-mine .cm-card { flex: 1; min-width: 0 }
+.cm-new { display: inline-flex; align-items: center; gap: 6px }
 </style>
