@@ -54,7 +54,7 @@ async function submit() {
     <div class="intro">
       <h1>{{ t('login.headline') }}</h1>
       <i18n-t keypath="login.lead" tag="p" class="muted">
-        <template #brand><span class="brand">Confexon</span></template>
+        <template #brand><span class="lead-brand">Confexon</span></template>
         <template #session><span class="underline">{{ t('login.session') }}<svg viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true"><path d="M2 8 C 25 3, 65 2, 98 6" pathLength="1" /></svg></span></template>
       </i18n-t>
       <div class="signature">
@@ -87,7 +87,7 @@ async function submit() {
 .login { display: grid; grid-template-columns: 1fr 380px; gap: 64px; align-items: center; padding: 6vh 0 10vh }
 .intro h1 { font-size: clamp(2.2rem, 5vw, 3.6rem); line-height: 1.05; margin: 0 0 14px }
 .intro .muted { font-size: clamp(1.6rem, 3vw, 2.1rem); line-height: 1.3; max-width: 26ch }
-.brand { color: #e8710a; font-family: 'Bricolage Grotesque', var(--font-display); font-weight: 700 }
+.lead-brand { color: #e8710a; font-family: 'Bricolage Grotesque', var(--font-display); font-weight: 700 }
 .panel { background: var(--surface-glass); border: 1px solid var(--divider); border-radius: 10px; padding: 32px; box-shadow: var(--shadow-lg); max-width: none }
 .google { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; border: 1px solid var(--divider); background: var(--white); border-radius: var(--radius); font: inherit; font-weight: 700; cursor: pointer; transition: box-shadow var(--dur-fast) ease }
 .google:hover { box-shadow: var(--shadow-md) }
