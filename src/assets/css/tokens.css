@@ -46,6 +46,9 @@
   --on-strong: #ffffff;
   --dot: transparent;
   --field: #ffffff;
+  --emboss-face: #eef1f6;
+  --emboss-lit: #ffffff;
+  --emboss-shade: #d3d9e3;
 
   /* Motion */
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -84,6 +87,9 @@
   --info-line: #31457a;
   --on-strong: #0e1218;
   --field: #10141b;
+  --emboss-face: #1d2430;
+  --emboss-lit: #2c3546;
+  --emboss-shade: #0c0f14;
   --shadow-sm: 0 2px 8px rgb(0 0 0 / 0.35);
   --shadow-md: 0 12px 32px rgb(0 0 0 / 0.4);
   --shadow-lg: 0 30px 70px rgb(0 0 0 / 0.55), 0 8px 20px rgb(0 0 0 / 0.35);

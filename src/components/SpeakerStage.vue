@@ -117,6 +117,8 @@ const more = computed(() => Math.max(0, props.next.length - 9))
 <template>
   <div class="stage" :class="{ solo: showNext === false }">
     <div class="now" :class="{ up }">
+      <!-- The Confexon mark pressed into the corner. Decoration only. -->
+      <div class="emboss" aria-hidden="true"><i /><i /><i /></div>
       <div v-if="canSettings" ref="wrap" class="gearwrap">
         <button
           class="gear" :class="{ on: settingsOpen }" :aria-expanded="!!settingsOpen" aria-haspopup="dialog"
@@ -171,7 +173,16 @@ const more = computed(() => Math.max(0, props.next.length - 9))
 .stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 300px); gap: 18px }
 .stage.solo { grid-template-columns: 1fr }
 .now, .next { background: var(--white); border: 1px solid var(--divider); border-radius: 10px; padding: clamp(12px, 2vh, 26px); box-shadow: var(--shadow-sm) }
-.now { text-align: center; position: relative }
+.now { text-align: center; position: relative; isolation: isolate; container-type: inline-size }
+/* Keeps the speaking-time popover above what follows the card. */
+.now:has(.pop) { z-index: 5 }
+/* Three copies of the logo's shape: lit edge, shaded edge, then the face.
+   Centred behind the speaker, kept very faint so it never competes. */
+.emboss { position: absolute; z-index: -1; top: 50%; left: 50%; width: min(52cqw, 44vh); aspect-ratio: 1; translate: -50% -50%; opacity: .45; pointer-events: none }
+.emboss i { position: absolute; inset: 0; -webkit-mask: url('/logo.png') center / contain no-repeat; mask: url('/logo.png') center / contain no-repeat }
+.emboss i:nth-child(1) { background: var(--emboss-lit); translate: -2px -2px }
+.emboss i:nth-child(2) { background: var(--emboss-shade); translate: 3px 3px }
+.emboss i:nth-child(3) { background: var(--emboss-face) }
 .gearwrap { position: absolute; top: 14px; right: 14px; z-index: 30; text-align: left }
 .gear { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--divider); background: var(--white); font-size: 18px; color: var(--text-muted); cursor: pointer; transition: background var(--dur-fast) ease, color var(--dur-fast) ease, transform .25s var(--ease-out) }
 .gear:hover { background: var(--cream-deep); color: var(--text) }
