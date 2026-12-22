@@ -4,10 +4,10 @@
 import { Download, Upload } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { encodeSchema, parseSchema, splitSeats, type CommitteeSchema } from '@/lib/committeeSchema'
+import { encodeSchema, parseSchema, splitSeats, type CommitteeSchema, type SeatFlags } from '@/lib/committeeSchema'
 
 defineProps<{ title?: string }>()
-const emit = defineEmits<{ start: [setup: { name: string; topic: string; seats: string[] }] }>()
+const emit = defineEmits<{ start: [setup: { name: string; topic: string; seats: string[]; flags?: SeatFlags }] }>()
 const { t } = useI18n()
 
 // Kept on this device, so a reload does not lose the work.
@@ -71,7 +71,7 @@ function start() {
   const list = holder.value.seats ?? []
   if (!list.length) return
   const name = [committee.value.name.trim() || t('practice.unnamed'), side.value?.name].filter(Boolean).join(' - ')
-  emit('start', { name, topic: committee.value.topic?.trim() ?? '', seats: [...list] })
+  emit('start', { name, topic: committee.value.topic?.trim() ?? '', seats: [...list], flags: committee.value.flags && { ...committee.value.flags } })
 }
 </script>
 

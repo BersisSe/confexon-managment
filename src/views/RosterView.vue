@@ -8,6 +8,7 @@ import { supabase } from '@/lib/supabase'
 import ResolutionFiles from '@/components/ResolutionFiles.vue'
 import CommitteeAwards from '@/components/CommitteeAwards.vue'
 import { uniqueDelegates } from '@/lib/delegates'
+import { fetchSeatFlags, provideSeatFlags } from '@/lib/flags'
 import LoadingScreen from '@/components/LoadingScreen.vue'
 
 interface Delegate { id: string; display_name: string; country: string }
@@ -17,16 +18,18 @@ const delegates = ref<Delegate[]>([])
 const name = ref('')
 const error = ref('')
 const loading = ref(true)
+const seatFlags = provideSeatFlags()
 
 onMounted(async () => {
   const id = route.params.id as string
   const [c, d] = await Promise.all([
-    supabase.from('cmd_committees').select('name').eq('id', id).single(),
+    supabase.from('cmd_committees').select('name, event_id').eq('id', id).single(),
     supabase.from('cmd_delegates').select('id, display_name, country, source').eq('committee_id', id).order('country'),
   ])
   name.value = c.data?.name ?? ''
   if (d.error) error.value = d.error.message
   delegates.value = uniqueDelegates(d.data ?? [])
+  if (c.data) fetchSeatFlags(c.data.event_id, c.data.name).then(seatFlags.set)
   loading.value = false
 })
 </script>

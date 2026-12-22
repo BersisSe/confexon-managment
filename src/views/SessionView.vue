@@ -16,6 +16,8 @@ import CaucusPanel from '@/components/CaucusPanel.vue'
 import VoteTab from '@/components/VoteTab.vue'
 import ThemeToggle from '@/components/ThemeToggle.vue'
 import { preloadFlags } from '@/lib/countryCode'
+import { fetchSeatFlags, provideSeatFlags } from '@/lib/flags'
+import type { SeatFlags } from '@/lib/committeeSchema'
 import { uniqueDelegates } from '@/lib/delegates'
 import { ask } from '@/lib/confirm'
 import LoadingScreen from '@/components/LoadingScreen.vue'
@@ -48,6 +50,7 @@ const committeeName = ref('')
 // Set for a conference committee only; it leads to the programme.
 const eventId = ref('')
 const delegates = ref<Delegate[]>([])
+const seatFlags = provideSeatFlags()
 const session = ref<Sess | null>(null)
 const attendance = ref<Record<string, Status>>({})
 const speakers = ref<Speaker[]>([])
@@ -186,6 +189,7 @@ function loadLocal() {
   committeeName.value = local.name
   allDelegates.value = delegates.value = local.delegates
   preloadFlags(local.delegates.map((x) => x.country))
+  seatFlags.set(local.flags)
   attendance.value = local.attendance
   speakers.value = local.speakers
   motions.value = local.motions
@@ -454,11 +458,14 @@ onMounted(async () => {
   allDelegates.value = d.data ?? []
   delegates.value = uniqueDelegates(d.data ?? [])
   preloadFlags(delegates.value.map((x) => x.country))
+  // Not awaited: the session must not wait for pictures.
+  if (eventId.value) fetchSeatFlags(eventId.value, committeeName.value).then(seatFlags.set)
   loading.value = false
 })
 // A committee without an account: it lives only in this tab.
-function openPractice(setup: { name: string; topic: string; seats: string[] }) {
+function openPractice(setup: { name: string; topic: string; seats: string[]; flags?: SeatFlags }) {
   resetState()
+  seatFlags.set(setup.flags)
   committeeName.value = setup.name
   allDelegates.value = delegates.value = setup.seats.map((country, i) => ({ id: `demo-${i}`, country, display_name: '' }))
   preloadFlags(setup.seats)

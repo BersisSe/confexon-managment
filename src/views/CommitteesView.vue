@@ -9,6 +9,7 @@ import LoadingScreen from '@/components/LoadingScreen.vue'
 import PracticeSetup from '@/components/PracticeSetup.vue'
 import { archivedEventIds } from '@/lib/archive'
 import { createLocal, listLocal, removeLocal } from '@/lib/local'
+import type { SeatFlags } from '@/lib/committeeSchema'
 import { ask } from '@/lib/confirm'
 
 interface Row { id: string; name: string; event_id: string; events: { title: string } | null }
@@ -32,7 +33,7 @@ const router = useRouter()
 const mine = ref(listLocal(auth.session!.user.id))
 const creating = ref(false)
 const createError = ref('')
-function create(setup: { name: string; topic: string; seats: string[] }) {
+function create(setup: { name: string; topic: string; seats: string[]; flags?: SeatFlags }) {
   const c = createLocal(auth.session!.user.id, setup)
   if (!c) { createError.value = t('local.saveFailed'); return }
   router.push({ name: 'local', params: { id: c.id } })

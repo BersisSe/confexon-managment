@@ -1,5 +1,6 @@
 // Committees the user made themselves (not from Confexon). They are kept in this
 // browser only: nothing about them is ever sent to Supabase.
+import type { SeatFlags } from './committeeSchema'
 import type { Ballot, Delegate, Motion, Speaker, Status, Vote } from './types'
 
 export interface LocalSession {
@@ -11,6 +12,7 @@ export interface LocalCommittee {
   name: string
   topic: string
   delegates: Delegate[]
+  flags?: SeatFlags
   session: LocalSession | null
   attendance: Record<string, Status>
   speakers: Speaker[]
@@ -40,10 +42,10 @@ function write(list: LocalCommittee[]) {
 export const listLocal = (owner: string) => all().filter((c) => c.owner === owner)
 export const getLocal = (id: string, owner: string) => listLocal(owner).find((c) => c.id === id) ?? null
 
-export function createLocal(owner: string, setup: { name: string; topic: string; seats: string[] }) {
+export function createLocal(owner: string, setup: { name: string; topic: string; seats: string[]; flags?: SeatFlags }) {
   const id = crypto.randomUUID()
   const committee: LocalCommittee = {
-    id, owner, name: setup.name, topic: setup.topic,
+    id, owner, name: setup.name, topic: setup.topic, flags: setup.flags,
     delegates: setup.seats.map((country) => ({ id: crypto.randomUUID(), country, display_name: '' })),
     session: null, attendance: {}, speakers: [], motions: [], votes: [], ballots: [], spoken: [],
   }
