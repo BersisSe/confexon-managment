@@ -11,7 +11,7 @@
   --error: #f07167;
   --success: #3e7c4f;
   --divider: #d9dee7;
-  --radius: 8px;
+  --radius: 10px;
   --page: 1120px;
 
   --font-display: 'IBM Plex Sans', system-ui, sans-serif;
@@ -45,6 +45,7 @@
   --warn-text: #8a5b0a;
   --on-strong: #ffffff;
   --dot: transparent;
+  --field: #ffffff;
 
   /* Motion */
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -82,6 +83,7 @@
   --info-soft: #1a2540;
   --info-line: #31457a;
   --on-strong: #0e1218;
+  --field: #10141b;
   --shadow-sm: 0 2px 8px rgb(0 0 0 / 0.35);
   --shadow-md: 0 12px 32px rgb(0 0 0 / 0.4);
   --shadow-lg: 0 30px 70px rgb(0 0 0 / 0.55), 0 8px 20px rgb(0 0 0 / 0.35);

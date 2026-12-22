@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import CountryFlag from '@/components/CountryFlag.vue'
-import { ArrowLeft, ArrowRight, Undo2, ChevronDown, Trash2, Bell, BellOff, Minus, Plus, X } from 'lucide-vue-next'
+import { ArrowLeft, ArrowRight, Undo2, Trash2, Bell, BellOff, Lock, Maximize, Minimize, Minus, Plus, X } from 'lucide-vue-next'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -22,6 +22,8 @@ import LoadingScreen from '@/components/LoadingScreen.vue'
 import RollCall from '@/components/RollCall.vue'
 import OpeningSpeech from '@/components/OpeningSpeech.vue'
 import SpeakerAdd from '@/components/SpeakerAdd.vue'
+import SessionHeader from '@/components/SessionHeader.vue'
+import ScheduleCountdown from '@/components/ScheduleCountdown.vue'
 import SpeakerStage from '@/components/SpeakerStage.vue'
 import { confetti } from '@/lib/confetti'
 import PracticeSetup from '@/components/PracticeSetup.vue'
@@ -43,6 +45,8 @@ const committeeId = isDemo ? 'demo' : (route.params.id as string)
 let local: LocalCommittee | null = null
 
 const committeeName = ref('')
+// Set for a conference committee only; it leads to the programme.
+const eventId = ref('')
 const delegates = ref<Delegate[]>([])
 const session = ref<Sess | null>(null)
 const attendance = ref<Record<string, Status>>({})
@@ -62,8 +66,7 @@ const loading = ref(true)
 const error = ref('')
 // The session was closed elsewhere (another device, or the idle clean-up).
 const endedElsewhere = ref(false)
-const panel = ref<'' | 'roll' | 'agenda' | 'yield' | 'opening' | 'choose'>('')
-const agendaDraft = ref('')
+const panel = ref<'' | 'roll' | 'yield' | 'opening' | 'choose'>('')
 const secondsDraft = ref(90)
 const settingsOpen = ref(false)
 const applyCurrent = ref(true)
@@ -94,8 +97,11 @@ const upcoming = computed(() => queue.value.slice(1))
 const presentDelegates = computed(() => delegates.value.filter((d) => attendance.value[d.id] && attendance.value[d.id] !== 'absent'))
 // GSL opens on the list builder until "start speeches" (or a speech already under way).
 const gslReady = ref(false)
+// The speech that emptied the list: until it is reopened, stay on the builder.
+const ranOut = ref('')
 const gslSetup = computed(() => {
   if (gslReady.value) return false
+  if (ranOut.value && !queue.value.some((s) => s.id === ranOut.value)) return true
   const underWay = speakers.value.some((s) => s.list === 'gsl' && (s.finished_at || s.running_since || s.elapsed_ms > 0))
   return !(queue.value.length && underWay)
 })
@@ -188,7 +194,6 @@ function loadLocal() {
   spokenBefore.value = local.spoken
   session.value = local.session
   if (session.value) {
-    agendaDraft.value = session.value.agenda ?? ''
     secondsDraft.value = session.value.speaker_seconds
     rollDone.value = readFlag('roll_done')
   }
@@ -222,9 +227,8 @@ function startLocal() {
   openingDone.value = readFlag('opening_done')
   session.value = {
     id: crypto.randomUUID(), title: local!.name, agenda: local!.topic || null,
-    speaker_seconds: 90, status: 'open', official: true,
+    speaker_seconds: 90, status: 'open', official: false,
   }
-  agendaDraft.value = local!.topic
   secondsDraft.value = 90
 }
 
@@ -271,7 +275,6 @@ async function loadSession() {
     .eq('committee_id', committeeId).eq('status', 'open').order('started_at', { ascending: false }).limit(1)
   session.value = data?.[0] ?? null
   if (!session.value) return
-  agendaDraft.value = session.value.agenda ?? ''
   secondsDraft.value = session.value.speaker_seconds
   await refreshAll()
   for (const op of pending.value) applyLocal(op) // changes made offline that have not synced yet
@@ -422,32 +425,6 @@ async function clearGsl() {
 }
 watch(() => panel.value === 'roll' || panel.value === 'opening', pauseTimers)
 
-// The top panel opens while the pointer (or keyboard focus) is on the slim bar.
-const headOpen = ref(false)
-let headTimer: ReturnType<typeof setTimeout>
-function openHead() {
-  clearTimeout(headTimer)
-  headOpen.value = true
-}
-// A short grace period, so slipping off the edge does not slam it shut.
-function closeHead(delay = 250) {
-  clearTimeout(headTimer)
-  headTimer = setTimeout(() => (headOpen.value = false), delay)
-}
-function onHeadBlur(e: FocusEvent) {
-  if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node)) closeHead()
-}
-// Touch has no hover: tapping the bar toggles the panel, tapping outside closes it.
-const headEl = ref<HTMLElement | null>(null)
-function onOutsideTap(e: PointerEvent) {
-  if (headOpen.value && !headEl.value?.contains(e.target as Node)) closeHead(0)
-}
-onMounted(() => { if (noHover) document.addEventListener('pointerdown', onOutsideTap) })
-onBeforeUnmount(() => {
-  document.removeEventListener('pointerdown', onOutsideTap)
-  clearTimeout(headTimer)
-})
-
 function onKey(e: KeyboardEvent) {
   const el = e.target as HTMLElement | null
   if (el && ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)) return
@@ -468,11 +445,12 @@ onMounted(async () => {
     return
   }
   const [c, d] = await Promise.all([
-    supabase.from('cmd_committees').select('name').eq('id', committeeId).single(),
+    supabase.from('cmd_committees').select('name, event_id').eq('id', committeeId).single(),
     supabase.from('cmd_delegates').select('id, display_name, country, source').eq('committee_id', committeeId).order('country'),
     loadSession(),
   ])
   committeeName.value = c.data?.name ?? ''
+  eventId.value = c.data?.event_id ?? ''
   allDelegates.value = d.data ?? []
   delegates.value = uniqueDelegates(d.data ?? [])
   preloadFlags(delegates.value.map((x) => x.country))
@@ -484,8 +462,7 @@ function openPractice(setup: { name: string; topic: string; seats: string[] }) {
   committeeName.value = setup.name
   allDelegates.value = delegates.value = setup.seats.map((country, i) => ({ id: `demo-${i}`, country, display_name: '' }))
   preloadFlags(setup.seats)
-  session.value = { id: 'demo', title: setup.name, agenda: setup.topic || null, speaker_seconds: 90, status: 'open', official: true }
-  agendaDraft.value = setup.topic
+  session.value = { id: 'demo', title: setup.name, agenda: setup.topic || null, speaker_seconds: 90, status: 'open', official: false }
 }
 onBeforeUnmount(() => {
   if (serverless) offlineOnly.holders--
@@ -501,7 +478,7 @@ onBeforeUnmount(() => {
 async function start() {
   if (isLocal) return startLocal()
   const { data, error: e } = await supabase.from('cmd_sessions')
-    .insert({ committee_id: committeeId, title: committeeName.value })
+    .insert({ committee_id: committeeId, title: committeeName.value, official: false })
     .select('*').single()
   if (e) { error.value = t('session.needOnline'); return }
   error.value = ''
@@ -564,6 +541,7 @@ function resetState() {
   openingDone.value = false
   spokenBefore.value = []
   gslReady.value = false
+  ranOut.value = ''
   panel.value = ''
   tab.value = 'gsl'
 }
@@ -578,12 +556,17 @@ function toggleOfficial() {
   db.update('cmd_sessions', { official: !before }, { id: sid })
   pushUndo(t('undo.officialMode'), () => db.update('cmd_sessions', { official: before }, { id: sid }))
 }
-function saveAgenda() {
+function saveAgenda(next: string | null) {
   const prev = session.value!.agenda
-  const next = agendaDraft.value.trim() || null
   db.update('cmd_sessions', { agenda: next }, { id: session.value!.id })
   pushUndo(t('undo.agenda'), () => db.update('cmd_sessions', { agenda: prev }, { id: session.value!.id }))
-  panel.value = ''
+}
+// Unofficial locks everything below the header; say so, with the way out.
+const floorShown = computed(() => !official.value && phase.value === 'main' && panel.value !== 'roll')
+// The locked tools are inert, so a press on them lands on the page: point at the reason.
+const nudges = ref(0)
+function nudge(e: MouseEvent) {
+  if (floorShown.value && !(e.target as HTMLElement).closest('button, a, input, .sh, .strip, .floor')) nudges.value++
 }
 const clampSeconds = (n: number) => Math.min(3600, Math.max(5, Math.round(Number(n)) || 90))
 function bump(delta: number) {
@@ -622,6 +605,13 @@ function nextSpeaker() {
   ops.finish(s, t('undo.nextSpeaker', { c: country(s.delegate_id) }))
 }
 const previous = computed(() => ops.lastFinished(speakers.value, 'gsl'))
+// List done: bring the country selector back, and keep it while the next list is built.
+watch(() => (queue.value.length ? '' : previous.value?.id), (id) => {
+  if (!id) return
+  ranOut.value = id
+  gslReady.value = false
+  manage.value = false
+})
 function previousSpeaker() {
   const s = previous.value
   if (!s) return
@@ -651,7 +641,7 @@ const goto = (x: string) => { if ((tabs as readonly string[]).includes(x)) tab.v
 </script>
 
 <template>
-  <section class="console">
+  <section class="console" @click="nudge">
     <div class="strip">
       <RouterLink :to="isDemo ? { name: 'login' } : isLocal ? { name: 'committees' } : { name: 'roster', params: { id: committeeId } }" class="back" :aria-label="t('nav.back')"><ArrowLeft :size="20" /></RouterLink>
       <img src="/logo.png" alt="" width="26" height="26" />
@@ -664,9 +654,9 @@ const goto = (x: string) => { if ((tabs as readonly string[]).includes(x)) tab.v
         {{ t('net.' + netState, { n: pending.length }) }}
       </span>
       <button class="lang" :disabled="!canUndo" :title="canUndo ? lastLabel : ''" @click="undoLast"><Undo2 :size="16" /> {{ t('session.undo') }}<template v-if="canUndo"> · {{ lastLabel }}</template></button>
-      <button class="lang" :aria-pressed="soundOn" :aria-label="t('session.sound')" :title="t('session.sound')" @click="toggleSound"><Bell v-if="soundOn" :size="16" /><BellOff v-else :size="16" /></button>
-      <button class="lang" :aria-pressed="full" @click="toggleFull">{{ full ? t('session.exitFull') : t('session.fullscreen') }}</button>
-      <ThemeToggle />
+      <button class="lang ico" :aria-pressed="soundOn" :aria-label="t('session.sound')" :title="t('session.sound')" @click="toggleSound"><Bell v-if="soundOn" :size="18" /><BellOff v-else :size="18" /></button>
+      <button class="lang ico" :aria-label="t(full ? 'session.exitFull' : 'session.fullscreen')" :title="t(full ? 'session.exitFull' : 'session.fullscreen')" @click="toggleFull"><Minimize v-if="full" :size="18" /><Maximize v-else :size="18" /></button>
+      <ThemeToggle class="ico" />
     </div>
     <p v-if="!serverless && netState === 'offline'" class="offline" role="alert">{{ t('net.offlineHelp') }}</p>
     <p v-if="!serverless && rejected.length" class="err" role="alert">
@@ -686,49 +676,21 @@ const goto = (x: string) => { if ((tabs as readonly string[]).includes(x)) tab.v
     </div>
 
     <template v-if="session && !loading">
-      <!-- Folded by default so the speaker screen fits without scrolling. -->
-      <div ref="headEl" class="hd" @mouseenter="noHover || openHead()" @mouseleave="noHover || closeHead()" @focusin="noHover || openHead()" @focusout="noHover || onHeadBlur($event)">
-      <header class="mini-head card" tabindex="0" :aria-expanded="headOpen" @click="noHover && headOpen ? closeHead(0) : openHead()">
-        <span class="label">{{ t('session.agenda') }}</span>
-        <strong>{{ session.agenda || stageName }}</strong>
-        <span class="mh-counts" :aria-label="t('session.attendance')">
-          <span class="p" :title="t('session.present')">{{ counts.present }}</span>
-          <span class="v" :title="t('session.voting')">{{ counts.voting }}</span>
-          <span class="a" :title="t('session.absent')">{{ counts.absent }}</span>
-        </span>
-        <button class="mode" :class="{ off: !official }" :title="t('session.modeToggle')" @click.stop="toggleOfficial">{{ t(official ? 'session.official' : 'session.unofficial') }}</button>
-        <button v-if="phase === 'main' && !openingDone && panel !== 'opening' && panel !== 'choose'" class="btn mh-opening" @click.stop="panel = 'opening'">{{ t('opening.take') }}</button>
-        <ChevronDown :size="18" class="hd-arrow" :class="{ open: headOpen }" aria-hidden="true" />
-      </header>
-      <Transition name="hd">
-      <header v-if="headOpen" class="top card" @click="($event.target as HTMLElement).closest('button') && closeHead(0)">
-        <div class="agenda">
-          <span class="label">{{ t('session.agenda') }}</span>
-          <strong>{{ session.agenda || stageName }}</strong>
-        </div>
-        <div class="side">
-        <div class="counts" :aria-label="t('session.attendance')">
-          <span class="count p"><b>{{ counts.present }}</b>{{ t('session.present') }}</span>
-          <span class="count v"><b>{{ counts.voting }}</b>{{ t('session.voting') }}</span>
-          <span class="count a"><b>{{ counts.absent }}</b>{{ t('session.absent') }}</span>
-        </div>
-        <div class="actions">
-          <button class="mode" :class="{ off: !official }" :title="t('session.modeToggle')" @click="toggleOfficial">{{ t(official ? 'session.official' : 'session.unofficial') }}</button>
-          <button class="lang" @click="panel = panel === 'agenda' ? '' : 'agenda'">{{ t('session.setAgenda') }}</button>
-          <button v-if="phase !== 'roll'" class="btn small" @click="panel = panel === 'roll' ? '' : 'roll'">{{ t('session.rollCall') }}</button>
-          <button class="lang end" @click="endSession()">{{ t('session.end') }}</button>
-          <button class="lang end" @click="closeCommittee">{{ t('session.closeCommittee') }}</button>
-        </div>
-        </div>
-      </header>
-      </Transition>
-      </div>
+      <SessionHeader
+        :agenda="session.agenda" :stage-name="stageName" :counts="counts" :official="official"
+        :rolling="phase === 'roll' || panel === 'roll'" :can-roll="phase !== 'roll'"
+        :can-opening="phase === 'main' && !openingDone && panel !== 'opening' && panel !== 'choose'"
+        @agenda="saveAgenda" @mode="toggleOfficial" @roll="panel = panel === 'roll' ? '' : 'roll'"
+        @opening="panel = 'opening'" @end="endSession()" @close="closeCommittee"
+      >
+        <ScheduleCountdown v-if="eventId" :event-id="eventId" />
+      </SessionHeader>
 
-      <div v-if="panel === 'agenda'" class="card pad">
-        <form class="inline" @submit.prevent="saveAgenda">
-          <input v-model="agendaDraft" :placeholder="t('session.agendaPlaceholder')" />
-          <button class="btn small">{{ t('session.save') }}</button>
-        </form>
+      <!-- A new key replays the pulse. -->
+      <div v-if="floorShown" :key="nudges" class="floor" :class="nudges ? 'nudge' : 'rise'" role="status">
+        <span class="floor-icon" aria-hidden="true"><Lock :size="16" /></span>
+        <span>{{ t('session.floorHelp') }}</span>
+        <button class="btn small" @click="toggleOfficial">{{ t('session.goOfficial') }}</button>
       </div>
 
       <RollCall
@@ -859,11 +821,20 @@ const goto = (x: string) => { if ((tabs as readonly string[]).includes(x)) tab.v
 
 <style scoped>
 .locked { opacity: 0.45 }
-.console { padding-bottom: 112px }
+.console { min-height: 100dvh; padding-bottom: 112px }
 .strip { display: flex; align-items: center; gap: 10px; padding: 10px 0 }
 .strip .back { text-decoration: none; font-size: 22px; line-height: 1; padding: 4px 10px; border-radius: 6px; color: var(--text-muted) }
 .strip .back:hover { background: var(--cream-deep) }
 .strip .grow { flex: 1 }
+.strip .lang { min-height: 40px }
+.strip .ico { width: 40px; padding: 0; justify-content: center }
+/* The bell's shape already says whether it is on. */
+.strip .lang[aria-pressed='true'] { background: var(--white); color: var(--text); border-color: var(--divider) }
+.floor { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; width: fit-content; max-width: 100%; margin: 0 auto 14px; padding: 8px 8px 8px 10px; border: 1px solid var(--accent); border-radius: var(--radius); background: var(--white); box-shadow: var(--shadow-md); font-size: 15px; font-weight: 600 }
+.floor-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-dark) }
+.floor .btn { min-height: 34px; font-size: 14px }
+.floor.nudge { animation: nudge .5s var(--ease-out) }
+@keyframes nudge { 40% { scale: 1.06; box-shadow: 0 0 0 6px var(--accent-soft) } }
 .net { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 13px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: var(--success-soft); color: var(--success-text) }
 .net i { width: 8px; height: 8px; border-radius: 50%; background: #3e7c4f }
 .net.offline { background: var(--danger-soft); color: var(--danger) }
@@ -876,12 +847,12 @@ const goto = (x: string) => { if ((tabs as readonly string[]).includes(x)) tab.v
 .sform h3 { margin: 0; font-size: 1.05rem }
 .sform .small { margin: -6px 0 0 }
 .stepper { display: grid; grid-template-columns: 44px 1fr 44px; gap: 8px }
-.stepper button { height: 44px; border-radius: 8px; border: 1px solid var(--divider); background: var(--white); font-size: 20px; cursor: pointer }
+.stepper button { height: 44px; border-radius: 999px; border: 1px solid var(--divider); background: var(--white); font-size: 20px; cursor: pointer }
 .stepper button:hover { background: var(--cream-deep) }
 .stepper input { text-align: center; font-size: 1.4rem; font-weight: 700; font-family: var(--font-display); min-width: 0 }
 .preview { margin: -2px 0 0; text-align: center; color: var(--text-muted); font-variant-numeric: tabular-nums; font-weight: 600 }
 .presets { display: flex; gap: 6px }
-.presets button { flex: 1; height: 36px; border-radius: 6px; border: 1px solid var(--divider); background: var(--white); font: inherit; font-weight: 700; cursor: pointer }
+.presets button { flex: 1; height: 36px; border-radius: 999px; border: 1px solid var(--divider); background: var(--white); font: inherit; font-weight: 700; cursor: pointer }
 .presets button.on { background: var(--accent); color: #fff; border-color: var(--accent) }
 .chk { display: flex; align-items: flex-start; gap: 10px; font-weight: 500; font-size: 14px; cursor: pointer }
 .chk input { min-height: 0; width: 18px; height: 18px; margin-top: 1px; accent-color: var(--accent) }
@@ -890,24 +861,8 @@ const goto = (x: string) => { if ((tabs as readonly string[]).includes(x)) tab.v
 .lang:disabled { opacity: .45; cursor: default }
 .cname { font-family: var(--font-display); font-size: 1.15rem }
 .start { text-align: center; padding: 48px 20px; margin-top: 24px }
-.pad { padding: 20px }
-.top { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; margin-top: 14px }
-.agenda { flex: 1 1 320px; min-width: 0; display: grid; gap: 2px }
-.side { display: grid; gap: 10px; justify-items: end; margin-left: auto }
-.side .actions { flex-wrap: wrap; justify-content: flex-end }
-.agenda strong { font-family: var(--font-display); font-size: clamp(1.6rem, 3.6vw, 2.8rem); line-height: 1.1 }
 .manage { display: flex; justify-content: flex-end; margin: 12px 0 }
 .pgrid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); max-height: 40vh }
-.label { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-tertiary); font-weight: 700 }
-.counts { display: flex; gap: 8px }
-.count { display: grid; place-items: center; min-width: 72px; padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: 600 }
-.count b { font-size: 22px; font-family: var(--font-display) }
-.count.p { background: var(--success-soft); color: var(--success-text) }
-.count.v { background: var(--info-soft); color: var(--info) }
-.count.a { background: var(--danger-soft); color: var(--danger) }
-.actions { display: flex; gap: 8px; align-items: center }
-.inline { display: flex; gap: 10px; max-width: none }
-.inline input { flex: 1 }
 .row { display: flex; align-items: center; gap: 10px }
 .grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 18px; margin-top: 18px; align-items: start }
 .clock { font-family: var(--font-display); font-size: clamp(3rem, 9vw, 5.5rem); font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; padding: 18px 0 }
@@ -925,7 +880,7 @@ const goto = (x: string) => { if ((tabs as readonly string[]).includes(x)) tab.v
 .pick { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; max-height: 52vh; overflow: auto }
 .pick button { width: 100%; display: flex; justify-content: space-between; border: 1px solid var(--divider); background: var(--white); border-radius: 6px; padding: 10px 14px; font: inherit; font-weight: 600; cursor: pointer }
 .pick button:hover { border-color: var(--accent); background: var(--accent-soft) }
-.tabbar { position: fixed; z-index: 20; left: 0; right: 0; bottom: calc(22px + env(safe-area-inset-bottom)); width: fit-content; max-width: calc(100% - 24px); margin: 0 auto; display: flex; gap: 4px; padding: 6px; overflow-x: auto; scrollbar-width: none; background: var(--surface-glass); border: 1px solid var(--divider); border-radius: 10px; box-shadow: var(--shadow-md) }
+.tabbar { position: fixed; z-index: 20; left: 0; right: 0; bottom: calc(22px + env(safe-area-inset-bottom)); width: fit-content; max-width: calc(100% - 24px); margin: 0 auto; display: flex; gap: 4px; padding: 6px; overflow-x: auto; scrollbar-width: none; background: var(--surface-glass); border: 1px solid var(--divider); border-radius: 999px; box-shadow: var(--shadow-md) }
 .tabbar button { position: relative; flex: none; border: 0; background: none; padding: 11px 20px; border-radius: 999px; font: inherit; font-weight: 700; color: var(--text-tertiary); cursor: pointer; transition: background var(--dur-fast) ease, color var(--dur-fast) ease }
 .tabbar button:hover { background: var(--cream-deep); color: var(--text) }
 .tabbar button.on { background: var(--accent); color: #fff }
@@ -951,24 +906,6 @@ const goto = (x: string) => { if ((tabs as readonly string[]).includes(x)) tab.v
 .gs-go { gap: 8px; border-radius: 999px }
 .gs-acts { display: flex; align-items: center; gap: 8px }
 .gs-clear:hover:not(:disabled) { background: var(--danger-soft); color: var(--danger); border-color: var(--danger-line) }
-.mini-head { display: flex; align-items: center; gap: 12px; margin-top: 4px; padding: 8px 10px 8px 18px }
-.mini-head strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-display); font-size: 1.15rem }
-.mode { flex: none; border: 0; border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; background: var(--danger-soft); color: var(--danger) }
-.mode.off { background: var(--success-soft); color: var(--success-text) }
-.mh-counts { display: flex; gap: 6px }
-.mh-counts span { min-width: 34px; padding: 3px 10px; border-radius: 999px; text-align: center; font-weight: 700; font-size: 14px }
-.mh-counts .p { background: var(--success-soft); color: var(--success-text) }
-.mh-counts .v { background: var(--info-soft); color: var(--info) }
-.mh-counts .a { background: var(--danger-soft); color: var(--danger) }
-.hd { position: relative; z-index: 30; margin-bottom: 18px }
-.mini-head { cursor: default }
-.mh-opening { flex: none; min-height: 34px; padding: 0 16px; border-radius: 999px; font-size: 14px; box-shadow: none }
-.hd-arrow { flex: none; color: var(--text-tertiary); transition: rotate .2s var(--ease-out) }
-.hd-arrow.open { rotate: 180deg }
-/* Floats over the page, so nothing below jumps. No gap: the pointer can move into it. */
-.hd .top { position: absolute; top: 100%; left: 0; right: 0; margin-top: 0; box-shadow: var(--shadow-lg) }
-.hd-enter-active, .hd-leave-active { transition: opacity .16s ease, translate .18s var(--ease-out) }
-.hd-enter-from, .hd-leave-to { opacity: 0; translate: 0 -8px }
 .ch { display: grid; justify-items: center; gap: 20px; padding: 48px 20px; text-align: center; border-radius: 10px }
 .ch h1 { margin: 0 }
 .ch-acts { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center }

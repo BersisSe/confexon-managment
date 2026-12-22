@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import CountryFlag from '@/components/CountryFlag.vue'
-import { RotateCcw, Plus, Play, Pause } from 'lucide-vue-next'
+import { MicOff, RotateCcw, Plus, Play, Pause } from 'lucide-vue-next'
 import { computed, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { db } from '@/lib/db'
@@ -8,6 +8,8 @@ import { pushUndo } from '@/lib/undo'
 import { useTimeAlert } from '@/lib/alerts'
 import { fmt, left } from '@/lib/time'
 import SpeakerBlock from './SpeakerBlock.vue'
+import CaucusFit from './CaucusFit.vue'
+import * as ops from '@/lib/speakerOps'
 import type { Delegate, Motion, Speaker, Status } from '@/lib/types'
 
 const props = defineProps<{
@@ -38,6 +40,35 @@ const waitingSpeakers = computed(() =>
         .sort((a, b) => a.position - b.position),
 )
 const speaking = computed(() => waitingSpeakers.value[0] ?? null)
+// The dais asks the proposer of a moderated caucus whether to speak first or last.
+// Asked until they are on the list, the debate has started or the chair says no.
+const declined = ref('')
+const skipKey = (id: string) => `cmd-proposer-skip-${id}`
+const skipped = (id: string) => {
+  if (declined.value === id) return true
+  try { return localStorage.getItem(skipKey(id)) === '1' } catch { return false }
+}
+const proposer = computed(() => {
+  const m = active.value
+  if (props.kind !== 'mod' || !m?.delegate_id || skipped(m.id)) return null
+  const rows = props.speakers.filter((s) => s.motion_id === m.id)
+  if (rows.some((s) => s.delegate_id === m.delegate_id || s.finished_at || s.running_since || s.elapsed_ms > 0)) return null
+  return byId.value[m.delegate_id] ?? null
+})
+function place(where: 'first' | 'last') {
+  const m = active.value
+  const d = proposer.value
+  if (!m || !d) return
+  ops.addSpeaker(props.sessionId, d.id, m.speaker_seconds ?? props.defaultSeconds, props.speakers, t('undo.addSpeaker', { c: d.country }), {
+    list: 'mod', motion_id: m.id, place: where,
+  })
+}
+function decline() {
+  const id = active.value!.id
+  declined.value = id
+  try { localStorage.setItem(skipKey(id), '1') } catch { /* storage unavailable */ }
+}
+
 // Mod: total = allotted - time already used by finished speakers - the live speaker's time so far.
 // Unmod: an independent countdown with its own play button.
 const totalLeft = computed(() => {
@@ -141,6 +172,7 @@ function end() {
           <label>{{ t('modes.minutes') }}<input v-model.number="form.minutes" type="number" min="1" max="600" required /></label>
           <label v-if="kind === 'mod'">{{ t('modes.speakerSeconds') }}<input v-model.number="form.seconds" type="number" min="5" max="600" required /></label>
         </div>
+        <CaucusFit v-if="kind === 'mod'" :total="form.minutes * 60" :each="form.seconds" />
         <button class="btn">{{ t('modes.startCaucus') }}</button>
       </form>
       <p v-else class="muted">{{ t('modes.noActive') }}</p>
@@ -191,7 +223,21 @@ function end() {
         <SpeakerBlock
           :key="active.id" :official="official" :session-id="sessionId" :motion-id="active.id" :list="kind" :delegates="delegates" :attendance="attendance"
           :speakers="speakers" :now="now" :seconds="active.speaker_seconds ?? defaultSeconds" :motion-elapsed="active.elapsed_ms"
-        />
+          :total-seconds="kind === 'mod' ? active.total_seconds ?? 0 : 0"
+        >
+          <!-- The question takes the country panel's place until it is answered. -->
+          <template v-if="proposer" #picker>
+            <div class="c-card ask rise" role="status">
+              <CountryFlag :name="proposer.country" />
+              <h2>{{ t('modes.proposerAsk', { c: proposer.country }) }}</h2>
+              <div class="ask-acts">
+                <button class="btn" @click="place('first')">{{ t('modes.first') }}</button>
+                <button class="btn" @click="place('last')">{{ t('modes.last') }}</button>
+                <button class="ask-no" @click="decline"><MicOff :size="20" aria-hidden="true" />{{ t('modes.notSpeaking') }}</button>
+              </div>
+            </div>
+          </template>
+        </SpeakerBlock>
       </div>
     </template>
 
@@ -215,6 +261,13 @@ function end() {
 </template>
 
 <style scoped>
+.ask { display: grid; justify-items: center; align-content: center; gap: 18px; min-height: 52vh; padding: 28px 20px; text-align: center }
+.ask .flag { width: 132px; height: 88px; object-fit: cover; margin: 0 }
+.ask h2 { margin: 0; font-size: clamp(1.4rem, 2.4vw, 2rem) }
+.ask-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: min(460px, 100%) }
+.ask-acts .btn { min-height: 68px; font-size: 1.3rem }
+.ask-no { grid-column: 1 / -1; display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; border: 2px solid var(--divider); border-radius: 999px; background: none; color: var(--text-muted); font: inherit; font-size: 1.05rem; font-weight: 700; cursor: pointer }
+.ask-no:hover { background: var(--cream-deep); color: var(--text) }
 .um-bar { height: 16px; max-width: 760px; margin: 0 auto 18px; border-radius: 999px; background: var(--cream-deep); overflow: hidden }
 .um-bar i { display: block; height: 100%; background: var(--accent); transform-origin: left; transition: transform .25s linear }
 .um-bar.low i { background: var(--danger) }
@@ -232,7 +285,7 @@ function end() {
 .dlgbox { padding: 24px; display: grid; gap: 14px; max-width: none }
 .dlgbox h2 { margin: 0 }
 .qk { display: flex; gap: 8px }
-.qk button { flex: 1; height: 40px; border-radius: 6px; border: 1px solid var(--divider); background: var(--white); font: inherit; font-weight: 700; cursor: pointer }
+.qk button { flex: 1; height: 40px; border-radius: 999px; border: 1px solid var(--divider); background: var(--white); font: inherit; font-weight: 700; cursor: pointer }
 .qk button.on { background: var(--accent); color: #fff; border-color: var(--accent) }
 .dact { display: flex; justify-content: flex-end; gap: 8px }
 </style>

@@ -81,18 +81,20 @@ function onShortcut(e: KeyboardEvent) {
     return
   }
   if (!props.current) return
+  // + and − go by the character, as their place differs between keyboard layouts.
+  const code = e.key === '+' || e.key === '=' ? 'Plus' : e.key === '-' ? 'Minus' : e.code
   const actions: Record<string, () => void> = {
     Space: () => emit('play'),
-    ArrowLeft: () => emit('adjust', -15),
-    ArrowRight: () => emit('adjust', 15),
+    Minus: () => emit('adjust', -15),
+    Plus: () => emit('adjust', 15),
     KeyR: () => emit('reset'),
     KeyN: () => emit('done'),
   }
   if (props.canYield && !props.yieldedFrom) actions.KeyD = () => emit('yield')
-  const run = actions[e.code]
+  const run = actions[code]
   if (!run) return
   e.preventDefault()
-  if (!e.repeat) { flashKey(e.code); run() }
+  if (!e.repeat) { flashKey(code); run() }
 }
 // Firefox clicks a focused button on Space keyup, which would fire a second action.
 function onSpaceUp(e: KeyboardEvent) {
@@ -137,9 +139,9 @@ const more = computed(() => Math.max(0, props.next.length - 9))
       <div class="clock" role="timer" aria-live="off">{{ clock }}<span> / {{ total }}</span></div>
       <div class="ctrl">
         <div class="row">
-          <button class="adj" :class="{ hit: hit === 'ArrowLeft' }" :disabled="!current" :aria-label="t('session.minus15')" aria-keyshortcuts="ArrowLeft" @click="emit('adjust', -15)">−15<kbd>←</kbd></button>
+          <button class="adj" :class="{ hit: hit === 'Minus' }" :disabled="!current" :aria-label="t('session.minus15')" aria-keyshortcuts="-" @click="emit('adjust', -15)">−15<kbd>−</kbd></button>
           <button class="go" :class="{ hit: hit === 'Space' }" :disabled="!current" :aria-label="t('session.playPause')" aria-keyshortcuts="Space" @click="emit('play')"><Pause v-if="running" :size="28" fill="currentColor" /><Play v-else :size="28" fill="currentColor" /><kbd>Space</kbd></button>
-          <button class="adj" :class="{ hit: hit === 'ArrowRight' }" :disabled="!current" :aria-label="t('session.plus15')" aria-keyshortcuts="ArrowRight" @click="emit('adjust', 15)">+15<kbd>→</kbd></button>
+          <button class="adj" :class="{ hit: hit === 'Plus' }" :disabled="!current" :aria-label="t('session.plus15')" aria-keyshortcuts="+" @click="emit('adjust', 15)">+15<kbd>+</kbd></button>
         </div>
         <div class="row">
           <button :disabled="!canPrevious" aria-keyshortcuts="P" :class="{ hit: hit === 'KeyP' }" @click="emit('previous')"><SkipBack :size="18" />{{ t('session.previous') }}<kbd>P</kbd></button>

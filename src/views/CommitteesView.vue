@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/stores/auth'
 import LoadingScreen from '@/components/LoadingScreen.vue'
 import PracticeSetup from '@/components/PracticeSetup.vue'
+import { archivedEventIds } from '@/lib/archive'
 import { createLocal, listLocal, removeLocal } from '@/lib/local'
 import { ask } from '@/lib/confirm'
 
@@ -19,6 +20,7 @@ const route = useRoute()
 const rows = ref<Row[]>([])
 const requestable = ref<Open[]>([])
 const requests = ref<Req[]>([])
+const archived = ref(new Set<string>())
 const loading = ref(true)
 const error = ref('')
 const notice = ref('')
@@ -64,6 +66,8 @@ const events = computed(() => {
 const selected = computed(() => events.value.find((e) => e.id === route.query.event) ?? null)
 const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/ı/g, 'i')
 const shownEvents = computed(() => events.value.filter((e) => plain(e.title).includes(plain(query.value.trim()))))
+const current = computed(() => shownEvents.value.filter((e) => !archived.value.has(e.id)))
+const old = computed(() => shownEvents.value.filter((e) => archived.value.has(e.id)))
 const committees = computed(() => all.value.filter((c) => c.event_id === selected.value?.id))
 // Komite başına son isteğin durumu.
 const status = computed(() => new Map(requests.value.map((r) => [r.committee_id, r.status])))
@@ -104,11 +108,26 @@ async function request(committeeId: string) {
   sending.value = ''
 }
 
+// Picks up committees and staff added in Confexon; only event admins may sync.
+async function sync() {
+  const { data } = await supabase.from('event_admins').select('event_id').eq('user_id', auth.session!.user.id)
+  if (!data?.length) return
+  const results = await Promise.all(data.flatMap(({ event_id }) => [
+    supabase.rpc('cmd_sync_roster', { p_event: event_id }),
+    supabase.rpc('cmd_sync_staff', { p_event: event_id }),
+  ]))
+  const failed = results.find((r) => r.error)
+  if (failed?.error) notice.value = failed.error.message
+  await loadCommittees()
+}
+
 let timer: ReturnType<typeof setInterval> | undefined
 onMounted(async () => {
-  const [, open] = await Promise.all([loadCommittees(), supabase.rpc('cmd_list_requestable_events'), loadRequests()])
+  const [, open, , gone] = await Promise.all([loadCommittees(), supabase.rpc('cmd_list_requestable_events'), loadRequests(), archivedEventIds()])
+  archived.value = gone
   requestable.value = (open.data ?? []) as Open[]
   loading.value = false
+  sync()
   // Onay uygulamadan gelir; bekleyen istek varken ara ara bak.
   timer = setInterval(() => requests.value.some((r) => r.status === 'pending') && loadRequests(), 15000)
 })
@@ -149,7 +168,7 @@ onBeforeUnmount(() => clearInterval(timer))
       </div>
       <p v-if="!shownEvents.length" class="muted">{{ t('committees.noMatch') }}</p>
       <ul class="cm-grid">
-        <li v-for="e in shownEvents" :key="e.id">
+        <li v-for="e in current" :key="e.id">
           <RouterLink :to="{ name: 'committees', query: { event: e.id } }" class="card cm-card big">
             <span>
               <strong>{{ e.title }}</strong>
@@ -159,6 +178,21 @@ onBeforeUnmount(() => clearInterval(timer))
           </RouterLink>
         </li>
       </ul>
+      <!-- Opened while searching, so a match is not hidden. -->
+      <details v-if="old.length" class="archive" :open="!!query.trim()">
+        <summary>{{ t('committees.archived', { n: old.length }) }}</summary>
+        <ul class="cm-grid">
+          <li v-for="e in old" :key="e.id">
+            <RouterLink :to="{ name: 'committees', query: { event: e.id } }" class="card cm-card">
+              <span>
+                <strong>{{ e.title }}</strong>
+                <small class="muted">{{ t('committees.count', { n: e.count }) }}</small>
+              </span>
+              <ChevronRight :size="20" aria-hidden="true" />
+            </RouterLink>
+          </li>
+        </ul>
+      </details>
     </div>
 
     <div v-if="!selected && !loading" class="cm-local">
@@ -197,6 +231,8 @@ button.cm-card:disabled { cursor: default; transform: none }
 .cm-search { position: relative; display: grid; align-items: center; max-width: 420px }
 .cm-search svg { position: absolute; left: 14px; color: var(--text-tertiary); pointer-events: none }
 .cm-search input { width: 100%; padding-left: 42px; border-radius: 999px }
+.archive { margin-top: 24px }
+.archive summary { cursor: pointer; font-weight: 700; color: var(--text-muted) }
 .cm-local { margin-top: 32px }
 .cm-mine { display: flex; gap: 6px }
 .cm-mine .cm-card { flex: 1; min-width: 0 }

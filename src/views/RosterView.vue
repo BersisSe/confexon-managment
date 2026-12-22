@@ -6,6 +6,7 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { supabase } from '@/lib/supabase'
 import ResolutionFiles from '@/components/ResolutionFiles.vue'
+import CommitteeAwards from '@/components/CommitteeAwards.vue'
 import { uniqueDelegates } from '@/lib/delegates'
 import LoadingScreen from '@/components/LoadingScreen.vue'
 
@@ -41,6 +42,8 @@ onMounted(async () => {
       <p v-if="error" class="err">{{ error }}</p>
       <h2>{{ t('reso.title') }}</h2>
       <ResolutionFiles :key="String(route.params.id)" :committee-id="String(route.params.id)" />
+      <h2>{{ t('awards.title') }}</h2>
+      <CommitteeAwards :key="String(route.params.id)" :committee-id="String(route.params.id)" :delegates="delegates" />
       <table class="tbl">
         <thead><tr><th>{{ t('roster.country') }}</th><th>{{ t('roster.delegate') }}</th></tr></thead>
         <tbody>

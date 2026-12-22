@@ -4,6 +4,9 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import { ArrowUpRight, Building2, FileText, Mic, Radio, ShieldCheck, Users } from 'lucide-vue-next'
 import { supabase } from '@/lib/supabase'
+import { archivedEventIds } from '@/lib/archive'
+import { useAuth } from '@/stores/auth'
+import ScheduleCountdown from '@/components/ScheduleCountdown.vue'
 import { fmt, left } from '@/lib/time'
 import { phone } from '@/lib/device'
 
@@ -21,20 +24,34 @@ const speakers = ref<Spk[]>([])
 const loading = ref(true)
 const failed = ref(false)
 const filter = ref<'all' | 'live' | 'idle'>('all')
+// Conferences this account owns or administers: only there may it move the programme.
+const auth = useAuth()
+const runs = ref(new Set<string>())
+async function loadRuns() {
+  const uid = auth.session!.user.id
+  const [a, o] = await Promise.all([
+    supabase.from('event_admins').select('event_id').eq('user_id', uid),
+    supabase.from('events').select('id').eq('owner_id', uid),
+  ])
+  runs.value = new Set([...(a.data ?? []).map((x) => x.event_id as string), ...(o.data ?? []).map((x) => x.id as string)])
+}
 const now = ref(Date.now())
 let tick: ReturnType<typeof setInterval>
 let channel: ReturnType<typeof supabase.channel> | null = null
 let timer: ReturnType<typeof setTimeout> | undefined
 
 async function load() {
-  const [c, d, s] = await Promise.all([
+  const [c, d, s, gone] = await Promise.all([
     supabase.from('cmd_committees').select('id, name, event_id, events(title)').order('sort_order'),
     supabase.from('cmd_delegates').select('id, committee_id, country'),
     supabase.from('cmd_sessions').select('*').eq('status', 'open'),
+    archivedEventIds(),
   ])
   // On failure keep what is on screen and say so, instead of looking empty.
   if (c.error || d.error || s.error) return fail()
-  committees.value = (c.data ?? []) as unknown as Committee[]
+  // Archived conferences leave the live board, unless a session is still open.
+  committees.value = ((c.data ?? []) as unknown as Committee[])
+    .filter((x) => !gone.has(x.event_id) || s.data?.some((o) => o.committee_id === x.id))
   delegates.value = d.data ?? []
   sessions.value = s.data ?? []
   const ids = sessions.value.map((x) => x.id)
@@ -60,6 +77,7 @@ const reload = () => { clearTimeout(timer); timer = setTimeout(load, 250) }
 
 onMounted(() => {
   load()
+  loadRuns()
   tick = setInterval(() => (now.value = Date.now()), 500)
   channel = supabase.channel('cmd-management')
     .on('postgres_changes', { event: '*', schema: 'public', table: 'cmd_sessions' }, reload)
@@ -117,9 +135,9 @@ const visible = computed(() =>
     .sort((a, b) => Number(!!b.sess) - Number(!!a.sess)),
 )
 const groups = computed(() => {
-  const m = new Map<string, { title: string; items: typeof cards.value }>()
+  const m = new Map<string, { id: string; title: string; items: typeof cards.value }>()
   for (const x of visible.value) {
-    const g = m.get(x.c.event_id) ?? { title: x.c.events?.title ?? '', items: [] }
+    const g = m.get(x.c.event_id) ?? { id: x.c.event_id, title: x.c.events?.title ?? '', items: [] }
     g.items.push(x); m.set(x.c.event_id, g)
   }
   return [...m.values()]
@@ -168,8 +186,11 @@ const stats = computed(() => ({
     </div>
     <div v-else-if="cards.length && !visible.length" class="empty"><Radio :size="32" /><p>{{ t('management.nothing') }}</p></div>
 
-    <template v-for="g in groups" :key="g.title">
-      <h2 class="evt">{{ g.title }}</h2>
+    <template v-for="g in groups" :key="g.id">
+      <div class="evt-head">
+        <h2 class="evt">{{ g.title }}</h2>
+        <ScheduleCountdown :event-id="g.id" :can-delay="runs.has(g.id)" />
+      </div>
       <div class="cards">
         <!-- The console does not run on phones, so there the card is read-only. -->
         <component :is="phone ? 'div' : RouterLink" v-for="x in g.items" :key="x.c.id" :to="phone ? undefined : { name: 'session', params: { id: x.c.id } }" class="cm" :class="{ idle: !x.sess }">
@@ -239,7 +260,8 @@ const stats = computed(() => ({
 @keyframes sh { to { background-position: -200% 0 } }
 .empty { display: grid; place-items: center; gap: 8px; padding: 56px 16px; color: var(--text-tertiary); text-align: center }
 .empty p { margin: 0 }
-.evt { margin: 28px 0 12px; font-size: 1.15rem }
+.evt-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin: 28px 0 12px }
+.evt { margin: 0; font-size: 1.15rem }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; align-items: start }
 .cm { text-decoration: none; display: flex; flex-direction: column; gap: 12px; padding: 18px; background: var(--white); border: 1px solid var(--divider); border-radius: 10px; box-shadow: var(--shadow-sm); transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out), border-color var(--dur-fast) ease }
 a.cm:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); border-color: var(--accent) }

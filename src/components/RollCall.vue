@@ -46,7 +46,7 @@ const anyHere = computed(() => props.delegates.some((d) => props.attendance[d.id
 .rc { margin-top: 14px }
 .rc-head { display: flex; justify-content: space-between; align-items: center; gap: 12px }
 .rc-head h1 { margin: 0 }
-.rc-grid { list-style: none; padding: 0; margin: 14px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px }
+.rc-grid { list-style: none; padding: 0; margin: 14px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px }
 .rc-grid li { display: grid; gap: 12px; padding: 14px; border-radius: 10px; background: var(--white); border: 1px solid var(--divider); border-left: 4px solid var(--divider) }
 .rc-grid li.present { border-left-color: #3e7c4f }
 .rc-grid li.present_voting { border-left-color: var(--info) }
@@ -54,11 +54,12 @@ const anyHere = computed(() => props.delegates.some((d) => props.attendance[d.id
 .rc-who { display: grid; min-width: 0; overflow-wrap: anywhere }
 .rc-who strong { font-size: 1.1rem }
 .rc-who small { color: var(--text-tertiary) }
-.rc-seg { display: flex; gap: 6px; flex-wrap: wrap; align-self: end }
-.rc-seg button { flex: 1; min-height: 40px; padding: 4px 8px; border-radius: 999px; border: 1px solid var(--divider); background: var(--white); color: var(--text); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer }
-.rc-seg .present.on { background: #3e7c4f; border-color: #3e7c4f; color: #fff }
-.rc-seg .present_voting.on { background: var(--info); border-color: var(--info); color: var(--on-strong) }
-.rc-seg .absent.on { background: var(--danger); border-color: var(--danger); color: var(--on-strong) }
+.rc-seg { display: flex; flex-wrap: wrap; gap: 2px; align-self: end; padding: 3px; border: 1px solid var(--divider); border-radius: 999px; background: var(--field) }
+.rc-seg button { flex: auto; min-height: 38px; padding: 0 8px; white-space: nowrap; border: 0; border-radius: 999px; background: none; color: var(--text-muted); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer }
+.rc-seg button:hover { background: var(--cream-deep) }
+.rc-seg .present.on { background: #3e7c4f; color: #fff }
+.rc-seg .present_voting.on { background: var(--info); color: var(--on-strong) }
+.rc-seg .absent.on { background: var(--danger); color: var(--on-strong) }
 .rc-foot { position: sticky; bottom: 16px; display: flex; justify-content: flex-end; align-items: center; gap: 14px; width: fit-content; margin: 18px 0 0 auto; padding: 8px 8px 8px 18px; border-radius: 10px; background: var(--surface-glass); border: 1px solid var(--divider); box-shadow: var(--shadow-lg); font-weight: 600 }
 .rc-foot .btn { border-radius: 999px }
 </style>

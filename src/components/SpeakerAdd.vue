@@ -38,7 +38,8 @@ function enter() {
 
 <template>
   <div class="sa">
-    <div class="sa-card">
+    <slot v-if="$slots.picker" name="picker" />
+    <div v-else class="sa-card">
       <div class="sa-search">
         <Search :size="18" aria-hidden="true" />
         <input v-model="query" type="search" :placeholder="t('session.search')" :aria-label="t('session.search')" @keydown.enter.prevent="enter" />

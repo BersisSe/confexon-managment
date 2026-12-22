@@ -109,7 +109,7 @@ function start() {
 </template>
 
 <style scoped>
-.pr { display: grid; gap: 14px; width: min(640px, 100%); margin: 24px auto; padding: 24px }
+.pr { display: grid; gap: 14px; width: min(640px, 100%); max-width: none; margin: 24px auto; padding: 24px }
 .pr-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px }
 .pr-head h1 { margin: 0; flex: 1 }
 .pr label { display: grid; gap: 6px; font-weight: 700 }

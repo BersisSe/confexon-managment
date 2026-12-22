@@ -43,10 +43,10 @@ async function logout() {
 
       <!-- Phones have one page, and the logo already leads to it. -->
       <nav v-if="auth.session && !phone" class="links" :aria-label="t('nav.main')">
-        <RouterLink to="/" :class="{ active: $route.name !== 'team' && $route.name !== 'management' && $route.name !== 'resolutions' }">{{ t('nav.committees') }}</RouterLink>
+        <RouterLink to="/" :class="{ active: $route.name !== 'management' && $route.name !== 'resolutions' && $route.name !== 'awards' }">{{ t('nav.committees') }}</RouterLink>
         <RouterLink v-if="live.isAdmin" to="/management" active-class="active">{{ t('nav.management') }}</RouterLink>
         <RouterLink v-if="live.isAdmin" to="/resolutions" active-class="active">{{ t('reso.title') }}</RouterLink>
-        <RouterLink v-if="live.isAdmin" to="/team" active-class="active">{{ t('nav.team') }}</RouterLink>
+        <RouterLink v-if="live.isAdmin" to="/awards" active-class="active">{{ t('awards.title') }}</RouterLink>
       </nav>
 
       <span class="grow" />
@@ -128,7 +128,12 @@ h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); margin: 24px 0 8px }
 .list { list-style: none; padding: 0; display: grid; gap: 12px }
 form { display: grid; gap: 14px; max-width: 380px }
 label { display: grid; gap: 6px; font-weight: 600 }
-input { min-height: 44px; border: 1px solid var(--divider); border-radius: 6px; padding: 0 12px; font: inherit }
+input, select, textarea { min-height: 44px; border: 1px solid var(--divider); border-radius: var(--radius); padding: 0 12px; font: inherit; background: var(--field); color: var(--text) }
+textarea { padding: 10px 12px }
+input::placeholder, textarea::placeholder { color: var(--text-tertiary) }
+input[type='checkbox'], input[type='radio'] { min-height: 0; accent-color: var(--accent) }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
+dialog { background: var(--white); color: var(--text) }
 .btn:disabled { opacity: .6; cursor: default }
 .tbl { width: 100%; border-collapse: collapse; background: var(--white); border-radius: var(--radius); overflow: hidden }
 .tbl th, .tbl td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--divider) }

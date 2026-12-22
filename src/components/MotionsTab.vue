@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import CountryFlag from '@/components/CountryFlag.vue'
 import CountryPicker from '@/components/CountryPicker.vue'
+import CaucusFit from '@/components/CaucusFit.vue'
 import NumberStepper from '@/components/NumberStepper.vue'
 import { Ban, Check, Coffee, DoorClosed, FileText, Mic, Pause, Users, Vote as VoteIcon, X } from 'lucide-vue-next'
 import { computed, nextTick, reactive, ref, watch } from 'vue'
@@ -130,6 +131,7 @@ function remove(m: Motion) {
           <NumberStepper v-if="showMinutes" v-model="form.minutes" :label="t('modes.totalTime')" :hint="t('modes.totalHint')" :unit="t('modes.unitMin')" :min="1" :max="600" :step="1" :presets="[5, 10, 15, 20]" />
           <NumberStepper v-if="showSeconds" v-model="form.seconds" :label="t('modes.eachTime')" :hint="t('modes.eachHint')" :unit="t('modes.unitSec')" :min="5" :max="600" :step="5" :presets="[30, 45, 60, 90]" />
         </div>
+        <CaucusFit v-if="form.kind === 'mod'" :total="form.minutes * 60" :each="form.seconds" />
         <button ref="addButton" class="btn nm-add">{{ t('modes.propose') }}</button>
       </form>
     </div>
@@ -151,6 +153,7 @@ function remove(m: Motion) {
             <span v-if="m.delegate_id"><CountryFlag :name="byId[m.delegate_id]?.country" />{{ byId[m.delegate_id]?.country }}</span>
             <span v-for="part in describe(m)" :key="part">{{ part }}</span>
           </div>
+          <CaucusFit v-if="m.kind === 'mod'" :total="m.total_seconds ?? 0" :each="m.speaker_seconds ?? 0" />
           <div class="m-acts">
             <button class="yes" @click="decide(m, true)"><Check :size="18" />{{ t('modes.pass') }}</button>
             <button class="no" @click="decide(m, false)"><X :size="18" />{{ t('modes.fail') }}</button>

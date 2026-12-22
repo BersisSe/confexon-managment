@@ -9,6 +9,7 @@ import { pushUndo } from '@/lib/undo'
 import SpeakerStage from './SpeakerStage.vue'
 import SpeakerAdd from './SpeakerAdd.vue'
 import RightOfReply from './RightOfReply.vue'
+import CaucusFit from './CaucusFit.vue'
 import type { Delegate, Speaker, Status } from '@/lib/types'
 
 const props = defineProps<{
@@ -21,15 +22,22 @@ const props = defineProps<{
   now: number
   seconds: number
   motionElapsed?: number
+  // The whole moderated caucus, to say how many speeches fit.
+  totalSeconds?: number
   official: boolean
 }>()
 const { t } = useI18n()
 const manage = ref(false)
 // Until the first speech starts, the caucus opens on the list builder.
 const ready = ref(false)
-const setup = computed(() =>
-  !ready.value && !props.speakers.some((s) => s.list === props.list && s.motion_id === props.motionId && (s.finished_at || s.running_since || s.elapsed_ms > 0)),
-)
+// The speech that emptied a moderated caucus list: until it is reopened, stay on
+// the builder, so more countries can use the time that is left.
+const ranOut = ref('')
+const setup = computed(() => {
+  if (ready.value) return false
+  if (ranOut.value && !queue.value.some((s) => s.id === ranOut.value)) return true
+  return !props.speakers.some((s) => s.list === props.list && s.motion_id === props.motionId && (s.finished_at || s.running_since || s.elapsed_ms > 0))
+})
 
 const byId = computed(() => Object.fromEntries(props.delegates.map((d) => [d.id, d])))
 const queue = computed(() =>
@@ -54,6 +62,14 @@ function add(d: Delegate) {
   })
 }
 const previous = computed(() => ops.lastFinished(props.speakers, props.list, props.motionId))
+// Caucus seconds not yet used; speeches often end early, so more may fit than planned.
+const secondsLeft = computed(() => Math.max(0, Math.round((props.totalSeconds ?? 0) - (props.motionElapsed ?? 0) / 1000)))
+watch(() => (props.list === 'mod' && !queue.value.length && secondsLeft.value > 0 ? previous.value?.id : ''), (id) => {
+  if (!id) return
+  ranOut.value = id
+  ready.value = false
+  manage.value = false
+}, { immediate: true })
 function goBack() {
   const s = previous.value
   if (!s) return
@@ -126,6 +142,7 @@ function grantReply(d: Delegate, seconds: number, fromSpeaker: boolean) {
   const from = fromSpeaker ? donor.value?.delegate_id ?? null : null
   ops.rightOfReply(props.sessionId, props.motionId, d.id, seconds, queue.value, t('undo.rightOfReply', { c: d.country }), from)
   replyOpen.value = false
+  ready.value = true // the reply takes the floor at once
 }
 </script>
 
@@ -133,14 +150,21 @@ function grantReply(d: Delegate, seconds: number, fromSpeaker: boolean) {
   <div v-if="setup" class="sb-setup rise">
     <div class="sb-head">
       <h2>{{ t('session.addSpeakers') }}</h2>
-      <button class="btn sb-go" :disabled="!queue.length" @click="ready = true">{{ t('session.startSpeeches') }}<ArrowRight :size="18" /></button>
+      <div class="sb-acts">
+        <!-- A reply to the last speech can still be asked for here. -->
+        <button v-if="ranOut" class="lang" :disabled="!official" @click="openReply">{{ t('session.rightOfReply') }}</button>
+        <button class="btn sb-go" :disabled="!queue.length" @click="ready = true">{{ t('session.startSpeeches') }}<ArrowRight :size="18" /></button>
+      </div>
     </div>
+    <CaucusFit v-if="totalSeconds" class="sb-fit" :total="totalSeconds" :time-left="secondsLeft" :each="seconds" :listed="queue.filter((s) => !s.right_of_reply).length" />
     <SpeakerAdd
       :delegates="presentDelegates" :by-id="byId" :queue="queue"
       :closed-text="canAdd ? undefined : t('modes.singleTaken')" @add="add"
       @move="(s, dir) => ops.moveSpeaker(queue, s, dir, t('undo.moveSpeaker'))"
       @remove="(s) => ops.removeSpeaker(s, t('undo.removeSpeaker', { c: country(s) }))"
-    />
+    >
+      <template v-if="$slots.picker" #picker><slot name="picker" /></template>
+    </SpeakerAdd>
   </div>
   <div v-else>
     <SpeakerStage
@@ -178,18 +202,20 @@ function grantReply(d: Delegate, seconds: number, fromSpeaker: boolean) {
       @move="(s, dir) => ops.moveSpeaker(queue, s, dir, t('undo.moveSpeaker'))"
       @remove="(s) => ops.removeSpeaker(s, t('undo.removeSpeaker', { c: country(s) }))"
     />
-
-    <RightOfReply
-      v-if="replyOpen" :delegates="presentDelegates" :speaker-left="donorLeft"
-      @grant="grantReply" @close="replyOpen = false"
-    />
   </div>
+
+  <RightOfReply
+    v-if="replyOpen" :delegates="presentDelegates" :speaker-left="donorLeft"
+    @grant="grantReply" @close="replyOpen = false"
+  />
 </template>
 
 <style scoped>
 .sb-setup { margin-top: 18px }
 .sb-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px }
 .sb-head h2 { margin: 0 }
+.sb-acts { display: flex; align-items: center; gap: 8px }
+.sb-fit { margin-bottom: 12px }
 .sb-go { gap: 8px; border-radius: 999px }
 .manage { display: flex; justify-content: flex-end; margin: 12px 0 }
 </style>

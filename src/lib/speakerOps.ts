@@ -12,11 +12,20 @@ const restore = (s: Speaker) => ({
   duration_seconds: s.duration_seconds, yielded_to: s.yielded_to, position: s.position,
 })
 
+// A position this high keeps a speaker at the end while others are added. It is
+// stored, so every device sees the same order without a database change.
+const LAST = 1_000_000_000
+
 export function addSpeaker(
   sessionId: string, delegateId: string, seconds: number, all: Speaker[], label: string,
-  opts: { list?: Speaker['list']; motion_id?: string | null } = {},
+  opts: { list?: Speaker['list']; motion_id?: string | null; place?: 'first' | 'last' } = {},
 ) {
-  const position = Math.max(0, ...all.map((s) => s.position)) + 1
+  // Once the held-back speaker has started, new names go after them.
+  const counted = all.filter((s) => s.position < LAST || (s.motion_id === opts.motion_id && !s.finished_at && (!!s.running_since || s.elapsed_ms > 0)))
+  const waiting = all.filter((s) => s.motion_id === (opts.motion_id ?? null) && s.list === (opts.list ?? 'gsl') && !s.finished_at)
+  const position = opts.place === 'last' ? LAST
+    : opts.place === 'first' && waiting.length ? Math.min(...waiting.map((s) => s.position)) - 1
+    : Math.max(0, ...counted.map((s) => s.position)) + 1
   const { row } = db.insert(T, {
     session_id: sessionId, delegate_id: delegateId, position, duration_seconds: seconds,
     elapsed_ms: 0, running_since: null, finished_at: null, yielded_to: null, yielded_from: null,
