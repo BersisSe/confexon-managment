@@ -163,7 +163,7 @@ function grantReply(d: Delegate, seconds: number, fromSpeaker: boolean) {
       @move="(s, dir) => ops.moveSpeaker(queue, s, dir, t('undo.moveSpeaker'))"
       @remove="(s) => ops.removeSpeaker(s, t('undo.removeSpeaker', { c: country(s) }))"
     >
-      <template v-if="$slots.picker" #picker><slot name="picker" /></template>
+      <template v-if="$slots.picker" #picker><slot name="picker" :start="() => (ready = true)" /></template>
     </SpeakerAdd>
   </div>
   <div v-else>

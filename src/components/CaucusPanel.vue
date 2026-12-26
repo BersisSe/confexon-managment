@@ -226,12 +226,12 @@ function end() {
           :total-seconds="kind === 'mod' ? active.total_seconds ?? 0 : 0"
         >
           <!-- The question takes the country panel's place until it is answered. -->
-          <template v-if="proposer" #picker>
+          <template v-if="proposer" #picker="{ start }">
             <div class="c-card ask rise" role="status">
               <CountryFlag :name="proposer.country" />
               <h2>{{ t('modes.proposerAsk', { c: proposer.country }) }}</h2>
               <div class="ask-acts">
-                <button class="btn" @click="place('first')">{{ t('modes.first') }}</button>
+                <button class="btn" @click="place('first'); start()">{{ t('modes.first') }}</button>
                 <button class="btn" @click="place('last')">{{ t('modes.last') }}</button>
                 <button class="ask-no" @click="decline"><MicOff :size="20" aria-hidden="true" />{{ t('modes.notSpeaking') }}</button>
               </div>
