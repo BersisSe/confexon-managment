@@ -62,6 +62,9 @@ function add(d: Delegate) {
   })
 }
 const previous = computed(() => ops.lastFinished(props.speakers, props.list, props.motionId))
+const openFloor = () => { ready.value = true }
+// The only speaker was taken off (or undone) before anyone spoke: back to the builder.
+watch(() => queue.value.length, (n) => { if (!n && !previous.value) ready.value = false })
 // Caucus seconds not yet used; speeches often end early, so more may fit than planned.
 const secondsLeft = computed(() => Math.max(0, Math.round((props.totalSeconds ?? 0) - (props.motionElapsed ?? 0) / 1000)))
 watch(() => (props.list === 'mod' && !queue.value.length && secondsLeft.value > 0 ? previous.value?.id : ''), (id) => {
@@ -153,7 +156,7 @@ function grantReply(d: Delegate, seconds: number, fromSpeaker: boolean) {
       <div class="sb-acts">
         <!-- A reply to the last speech can still be asked for here. -->
         <button v-if="ranOut" class="lang" :disabled="!official" @click="openReply">{{ t('session.rightOfReply') }}</button>
-        <button class="btn sb-go" :disabled="!queue.length" @click="ready = true">{{ t('session.startSpeeches') }}<ArrowRight :size="18" /></button>
+        <button class="btn sb-go" :disabled="!queue.length" @click="openFloor">{{ t('session.startSpeeches') }}<ArrowRight :size="18" /></button>
       </div>
     </div>
     <CaucusFit v-if="totalSeconds" class="sb-fit" :total="totalSeconds" :time-left="secondsLeft" :each="seconds" :listed="queue.filter((s) => !s.right_of_reply).length" />
@@ -163,7 +166,7 @@ function grantReply(d: Delegate, seconds: number, fromSpeaker: boolean) {
       @move="(s, dir) => ops.moveSpeaker(queue, s, dir, t('undo.moveSpeaker'))"
       @remove="(s) => ops.removeSpeaker(s, t('undo.removeSpeaker', { c: country(s) }))"
     >
-      <template v-if="$slots.picker" #picker><slot name="picker" /></template>
+      <template v-if="$slots.picker" #picker><slot name="picker" :open-floor="openFloor" /></template>
     </SpeakerAdd>
   </div>
   <div v-else>

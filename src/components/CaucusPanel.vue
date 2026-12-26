@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import CountryFlag from '@/components/CountryFlag.vue'
 import { MicOff, RotateCcw, Plus, Play, Pause } from 'lucide-vue-next'
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { db } from '@/lib/db'
 import { pushUndo } from '@/lib/undo'
@@ -55,13 +55,21 @@ const proposer = computed(() => {
   if (rows.some((s) => s.delegate_id === m.delegate_id || s.finished_at || s.running_since || s.elapsed_ms > 0)) return null
   return byId.value[m.delegate_id] ?? null
 })
-function place(where: 'first' | 'last') {
+// Some procedures let a proposer who goes first speak before the rest of the list
+// is taken. The choice is remembered on this device for the next caucus.
+const AT_ONCE_KEY = 'cmd-proposer-at-once'
+const atOnce = ref(false)
+try { atOnce.value = localStorage.getItem(AT_ONCE_KEY) === '1' } catch { /* storage unavailable */ }
+watch(atOnce, (on) => { try { localStorage.setItem(AT_ONCE_KEY, on ? '1' : '0') } catch { /* storage unavailable */ } })
+function place(where: 'first' | 'last', openFloor: () => void) {
   const m = active.value
   const d = proposer.value
   if (!m || !d) return
   ops.addSpeaker(props.sessionId, d.id, m.speaker_seconds ?? props.defaultSeconds, props.speakers, t('undo.addSpeaker', { c: d.country }), {
     list: 'mod', motion_id: m.id, place: where,
   })
+  // When this speech ends the list is empty, so SpeakerBlock goes back to building it.
+  if (where === 'first' && atOnce.value) openFloor()
 }
 function decline() {
   const id = active.value!.id
@@ -226,13 +234,14 @@ function end() {
           :total-seconds="kind === 'mod' ? active.total_seconds ?? 0 : 0"
         >
           <!-- The question takes the country panel's place until it is answered. -->
-          <template v-if="proposer" #picker>
+          <template v-if="proposer" #picker="{ openFloor }">
             <div class="c-card ask rise" role="status">
               <CountryFlag :name="proposer.country" />
               <h2>{{ t('modes.proposerAsk', { c: proposer.country }) }}</h2>
               <div class="ask-acts">
-                <button class="btn" @click="place('first')">{{ t('modes.first') }}</button>
-                <button class="btn" @click="place('last')">{{ t('modes.last') }}</button>
+                <button class="btn" @click="place('first', openFloor)">{{ t('modes.first') }}</button>
+                <button class="btn" @click="place('last', openFloor)">{{ t('modes.last') }}</button>
+                <label class="ask-now"><input v-model="atOnce" type="checkbox" />{{ t('modes.firstAtOnce') }}</label>
                 <button class="ask-no" @click="decline"><MicOff :size="20" aria-hidden="true" />{{ t('modes.notSpeaking') }}</button>
               </div>
             </div>
@@ -266,6 +275,8 @@ function end() {
 .ask h2 { margin: 0; font-size: clamp(1.4rem, 2.4vw, 2rem) }
 .ask-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: min(460px, 100%) }
 .ask-acts .btn { min-height: 68px; font-size: 1.3rem }
+.ask-now { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; font-weight: 600; text-align: left; cursor: pointer }
+.ask-now input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--accent); cursor: pointer }
 .ask-no { grid-column: 1 / -1; display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; border: 2px solid var(--divider); border-radius: 999px; background: none; color: var(--text-muted); font: inherit; font-size: 1.05rem; font-weight: 700; cursor: pointer }
 .ask-no:hover { background: var(--cream-deep); color: var(--text) }
 .um-bar { height: 16px; max-width: 760px; margin: 0 auto 18px; border-radius: 999px; background: var(--cream-deep); overflow: hidden }
