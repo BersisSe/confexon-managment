@@ -56,10 +56,10 @@ const proposer = computed(() => {
   return byId.value[m.delegate_id] ?? null
 })
 // Some procedures let a proposer who goes first speak before the rest of the list
-// is taken. The choice is remembered on this device for the next caucus.
+// is taken. On unless the chair turns it off; remembered on this device.
 const AT_ONCE_KEY = 'cmd-proposer-at-once'
-const atOnce = ref(false)
-try { atOnce.value = localStorage.getItem(AT_ONCE_KEY) === '1' } catch { /* storage unavailable */ }
+const atOnce = ref(true)
+try { atOnce.value = localStorage.getItem(AT_ONCE_KEY) !== '0' } catch { /* storage unavailable */ }
 watch(atOnce, (on) => { try { localStorage.setItem(AT_ONCE_KEY, on ? '1' : '0') } catch { /* storage unavailable */ } })
 function place(where: 'first' | 'last', openFloor: () => void) {
   const m = active.value
